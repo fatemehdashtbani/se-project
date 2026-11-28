@@ -510,6 +510,47 @@ class RoutineTemplate(Base):
     )
 
 
+class RoutineTemplateAdoption(Base):
+    """A user's use of a published template (F-041).
+
+    The template title is snapshotted so the user's own list stays readable if
+    an administrator later deletes the template, and the unique pair makes the
+    "use" action idempotent per account.
+    """
+
+    __tablename__ = "routine_template_adoptions"
+    __table_args__ = (
+        UniqueConstraint(
+            "user_id", "template_id", name="uq_template_adoption_user_template"
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        index=True,
+        nullable=False,
+    )
+    template_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("routine_templates.id", ondelete="SET NULL"),
+        index=True,
+        nullable=True,
+    )
+    routine_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("routines.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    template_title: Mapped[str] = mapped_column(String(200), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
 class Broadcast(Base):
     """A platform-wide announcement composed by an administrator (F-037)."""
 

@@ -602,6 +602,19 @@ async def list_templates(session: AsyncSession) -> list[RoutineTemplate]:
     )
 
 
+async def list_published_templates(session: AsyncSession) -> list[RoutineTemplate]:
+    """Return the templates published for users, newest first (F-039)."""
+    return list(
+        (
+            await session.scalars(
+                select(RoutineTemplate)
+                .where(RoutineTemplate.is_published.is_(True))
+                .order_by(RoutineTemplate.created_at.desc(), RoutineTemplate.id)
+            )
+        ).all()
+    )
+
+
 async def create_template(
     session: AsyncSession,
     admin: User,

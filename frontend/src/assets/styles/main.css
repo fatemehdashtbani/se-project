@@ -84,3 +84,9 @@ body {
 [data-theme='light'] .text-emerald-200 {
   color: #047857;
 }
+
+/* Violet accents are chosen for the dark surfaces; at night (the default
+   palette) they need the lighter shade to stay readable. */
+[data-theme='dark'] .text-violet-700 {
+  color: #ddd6fe;
+}

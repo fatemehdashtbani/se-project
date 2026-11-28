@@ -17,6 +17,7 @@ from app.api.routes.mentor_programs import router as mentor_programs_router
 from app.api.routes.mentors import router as mentors_router
 from app.api.routes.notes import router as notes_router
 from app.api.routes.routines import router as routines_router
+from app.api.routes.templates import router as templates_router
 from app.core.config import get_settings
 from app.core.errors import (
     AppError,
@@ -37,6 +38,7 @@ app.add_exception_handler(StarletteHTTPException, http_error_handler)  # type: i
 
 app.include_router(auth_router)
 app.include_router(routines_router)
+app.include_router(templates_router)
 app.include_router(checklist_router)
 app.include_router(notes_router)
 app.include_router(calendar_router)

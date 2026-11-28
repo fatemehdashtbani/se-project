@@ -300,7 +300,10 @@ async function handleSubmit(): Promise<void> {
     storeRememberedLogin(
       rememberMe.value ? { identifier: identifierValue, mode: mode.value } : null,
     );
-    await router.push(role.value === 'mentor' ? '/mentor' : panelPath(user.role));
+    // Role-based redirect (F-038): the server-owned role decides the landing
+    // page. Administrators open the admin panel; users and mentors open the
+    // dashboard, where a mentor also finds the «میز کار مربی» link.
+    await router.push(panelPath(user.role));
   } catch (error) {
     serverError.value = getPersianError(
       error instanceof ApiError ? error.code : 'UNKNOWN_ERROR',

@@ -22,6 +22,21 @@ describe('theme (F-032)', () => {
     expect(document.documentElement.dataset.theme).toBe('light');
   });
 
+  it('moves the Element Plus surfaces to the night palette only in dark mode', () => {
+    applyTheme('dark');
+
+    expect(document.documentElement.style.getPropertyValue('--el-bg-color')).toBe(
+      '#1a1030',
+    );
+    expect(
+      document.documentElement.style.getPropertyValue('--el-fill-color-blank'),
+    ).toBe('#1a1030');
+
+    applyTheme('light');
+
+    expect(document.documentElement.style.getPropertyValue('--el-bg-color')).toBe('');
+  });
+
   it('applies and persists the toggled theme', () => {
     useTheme().toggleTheme();
 

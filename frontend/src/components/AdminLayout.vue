@@ -1,10 +1,10 @@
 <template>
-  <div dir="rtl" class="admin-shell flex min-h-screen">
+  <div dir="rtl" class="admin-shell flex min-h-screen" :style="themeStyle">
     <AdminSidebar />
 
     <div class="flex min-w-0 flex-1 flex-col">
       <header
-        class="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-3 border-b border-violet-100 bg-white/90 px-4 py-3 backdrop-blur sm:px-6"
+        class="admin-header sticky top-0 z-10 flex flex-wrap items-center justify-between gap-3 border-b border-violet-100 bg-white/90 px-4 py-3 backdrop-blur sm:px-6"
       >
         <div class="min-w-0">
           <p class="text-xs font-medium text-violet-500">پنل مدیریت روتین کده</p>
@@ -29,11 +29,18 @@
 import { computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import AdminSidebar from '@/components/AdminSidebar.vue';
+import { adminThemeStyle } from '@/shared/adminTheme';
+import { useTheme } from '@/shared/theme';
 import { useAuthStore } from '@/stores/auth';
 
 const route = useRoute();
 const router = useRouter();
 const authStore = useAuthStore();
+const { theme } = useTheme();
+
+// The panel's purple surfaces are tokens, so the global switch repaints every
+// section instead of only the sidebar (F-040).
+const themeStyle = computed(() => adminThemeStyle(theme.value));
 
 const pageTitle = computed(() => (route.meta.title as string | undefined) ?? 'داشبورد');
 

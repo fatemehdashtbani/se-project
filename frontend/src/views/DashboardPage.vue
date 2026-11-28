@@ -155,6 +155,88 @@
         </form>
       </section>
 
+      <section
+        v-if="templateStore.templates.length > 0"
+        class="mt-10 rounded-2xl border border-slate-800 bg-slate-800/40 p-5 sm:p-6"
+      >
+        <h2 class="text-xl font-semibold text-white">قالب‌های آماده</h2>
+        <p class="mt-1 text-sm text-slate-400">
+          قالب‌هایی که مدیر برای شما منتشر کرده است.
+        </p>
+
+        <p
+          v-if="templateNotice"
+          role="status"
+          class="mt-4 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-200"
+        >
+          {{ templateNotice }}
+        </p>
+
+        <ul class="mt-5 grid gap-4 sm:grid-cols-2">
+          <li
+            v-for="template in templateStore.templates"
+            :key="template.id"
+            class="rounded-xl border border-slate-700 bg-slate-900/70 p-4"
+          >
+            <div class="flex flex-wrap items-start justify-between gap-2">
+              <h3 class="font-semibold text-white">{{ template.title }}</h3>
+              <span
+                v-if="template.category"
+                class="rounded-full border border-violet-500/50 bg-violet-500/10 px-2.5 py-0.5 text-xs text-violet-700"
+              >
+                {{ template.category }}
+              </span>
+            </div>
+            <p v-if="template.description" class="mt-1 text-sm text-slate-400">
+              {{ template.description }}
+            </p>
+            <div class="mt-3 flex flex-wrap items-center justify-between gap-2">
+              <p v-if="template.duration_days" class="text-xs text-slate-400">
+                {{ toPersianDigits(template.duration_days) }} روز
+              </p>
+
+              <span
+                v-if="templateStore.isAdopted(template.id)"
+                class="rounded-lg border border-emerald-500/50 bg-emerald-500/10 px-3 py-1.5 text-xs font-bold text-emerald-200"
+              >
+                فعال شد
+              </span>
+              <button
+                v-else
+                type="button"
+                class="rounded-lg bg-violet-600 px-3 py-1.5 text-xs font-bold text-white transition-colors hover:bg-violet-500 focus:outline-none focus:ring-2 focus:ring-violet-400/70 disabled:cursor-not-allowed disabled:opacity-60"
+                :disabled="templateStore.isLoading"
+                @click="useTemplate(template.title, template.id)"
+              >
+                استفاده از این قالب
+              </button>
+            </div>
+          </li>
+        </ul>
+      </section>
+
+      <section
+        v-if="templateStore.adoptions.length > 0"
+        data-test="used-templates"
+        class="mt-10 rounded-2xl border border-slate-800 bg-slate-800/40 p-5 sm:p-6"
+      >
+        <h2 class="text-xl font-semibold text-white">قالب‌های استفاده‌شده</h2>
+        <p class="mt-1 text-sm text-slate-400">
+          هر قالب استفاده‌شده یک روتین در «روتین‌های من» ساخته است.
+        </p>
+
+        <ul class="mt-4 divide-y divide-slate-700/70">
+          <li
+            v-for="adoption in templateStore.adoptions"
+            :key="adoption.id"
+            class="flex flex-wrap items-center justify-between gap-2 py-2 text-sm"
+          >
+            <span class="font-medium text-slate-200">{{ adoption.template_title }}</span>
+            <span class="text-xs text-slate-400">فعال‌شده در {{ formatDate(adoption.created_at) }}</span>
+          </li>
+        </ul>
+      </section>
+
       <section class="mt-10">
         <h2 class="text-xl font-semibold text-white">ابزارهای من</h2>
         <div class="mt-4 grid gap-4 sm:grid-cols-3">
@@ -210,11 +292,14 @@ import { onMounted, ref } from 'vue';
 import BottomNav from '@/components/BottomNav.vue';
 import MentorApplicationSection from '@/components/MentorApplicationSection.vue';
 import MentorSection from '@/components/MentorSection.vue';
+import { formatDate, toPersianDigits } from '@/shared/utils/format';
 import { useAuthStore } from '@/stores/auth';
 import { useRoutineStore, type Routine } from '@/stores/routine';
+import { useTemplateStore } from '@/stores/templates';
 
 const authStore = useAuthStore();
 const routineStore = useRoutineStore();
+const templateStore = useTemplateStore();
 
 const showCreateForm = ref(false);
 const newTitle = ref('');
@@ -223,6 +308,7 @@ const editingId = ref<string | null>(null);
 const editTitle = ref('');
 const editDescription = ref('');
 const errorMessage = ref('');
+const templateNotice = ref('');
 
 async function loadRoutines(): Promise<void> {
   try {
@@ -232,8 +318,40 @@ async function loadRoutines(): Promise<void> {
   }
 }
 
+async function loadTemplates(): Promise<void> {
+  try {
+    await templateStore.fetchPublished();
+  } catch {
+    // The catalogue is supplementary; a failure must not hide the dashboard.
+  }
+}
+
+async function loadAdoptions(): Promise<void> {
+  try {
+    await templateStore.fetchAdoptions();
+  } catch {
+    // Supplementary too: the dashboard must still work without this list.
+  }
+}
+
+async function useTemplate(title: string, templateId: string): Promise<void> {
+  templateNotice.value = '';
+  errorMessage.value = '';
+
+  try {
+    await templateStore.adoptTemplate(templateId);
+    templateNotice.value = `قالب «${title}» برای شما فعال شد.`;
+    // The server created a routine from the template; show it straight away.
+    await routineStore.fetchRoutines();
+  } catch {
+    errorMessage.value = 'فعال‌سازی قالب ناموفق بود.';
+  }
+}
+
 onMounted(() => {
   void loadRoutines();
+  void loadTemplates();
+  void loadAdoptions();
 });
 
 function openCreateForm(): void {

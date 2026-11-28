@@ -1,6 +1,9 @@
-/* Purple/white theme for the admin panel.
+/* Purple theme for the admin panel, in both palettes.
    Element Plus renders only inside /admin, so the palette overrides live here
-   rather than in the public application styles. */
+   rather than in the public application styles. Every surface colour is a token
+   that `AdminLayout` sets on `.admin-shell` for the current theme, so switching
+   `data-theme` repaints the whole panel — not only the sidebar (F-040). The
+   token values themselves live in `src/shared/adminTheme.ts`. */
 
 :root {
   --el-color-primary: #7c3aed;
@@ -13,24 +16,27 @@
   --el-border-radius-base: 10px;
 }
 
+/* The `--admin-*` tokens are applied inline by `AdminLayout` from
+   `adminThemeStyle(theme)`; these rules only consume them. */
 .admin-shell {
-  --admin-purple-900: #3b0764;
-  --admin-purple-800: #4c1d95;
-  --admin-purple-600: #7c3aed;
-  --admin-purple-100: #ede9fe;
-  --admin-surface: #ffffff;
-  --admin-bg: #f7f5ff;
-  --admin-text: #2e1065;
-  --admin-muted: #7c6a9a;
-
   background-color: var(--admin-bg);
   color: var(--admin-text);
 }
 
+/* ---- Layout ----------------------------------------------------------- */
+.admin-header {
+  background-color: var(--admin-header-bg);
+  border-color: var(--admin-border);
+}
+
 /* ---- Sidebar ---------------------------------------------------------- */
 .admin-sidebar {
-  background: linear-gradient(180deg, var(--admin-purple-900) 0%, #5b21b6 100%);
-  color: #f5f3ff;
+  background: linear-gradient(
+    180deg,
+    var(--admin-sidebar-from) 0%,
+    var(--admin-sidebar-to) 100%
+  );
+  color: var(--admin-sidebar-text);
 }
 
 .admin-sidebar .el-menu {
@@ -40,7 +46,7 @@
 
 .admin-sidebar .el-menu-item,
 .admin-sidebar .el-sub-menu__title {
-  color: #ddd6fe;
+  color: var(--admin-sidebar-muted);
   border-radius: 10px;
   margin: 2px 8px;
   height: 44px;
@@ -54,31 +60,31 @@
 }
 
 .admin-sidebar .el-menu-item.is-active {
-  background-color: #ffffff;
-  color: var(--admin-purple-800);
+  background-color: var(--admin-active-bg);
+  color: var(--admin-active-text);
   font-weight: 700;
   box-shadow: 0 6px 16px rgba(15, 3, 40, 0.35);
 }
 
 /* ---- Surfaces --------------------------------------------------------- */
 .admin-card {
-  border: 1px solid #eee6ff;
+  border: 1px solid var(--admin-border);
   border-radius: 16px;
   background: var(--admin-surface);
   box-shadow: 0 10px 30px -22px rgba(76, 29, 149, 0.55);
 }
 
 .admin-card .el-card__header {
-  border-bottom: 1px solid #f1ebff;
+  border-bottom: 1px solid var(--admin-table-border);
   padding: 14px 18px;
   font-weight: 700;
-  color: var(--admin-purple-800);
+  color: var(--admin-heading);
 }
 
 .admin-stat {
-  border: 1px solid #eee6ff;
+  border: 1px solid var(--admin-border);
   border-radius: 16px;
-  background: #ffffff;
+  background: var(--admin-surface);
   padding: 18px;
   box-shadow: 0 12px 30px -26px rgba(76, 29, 149, 0.7);
 }
@@ -90,16 +96,24 @@
   width: 40px;
   height: 40px;
   border-radius: 12px;
-  background: var(--admin-purple-100);
+  background: var(--admin-icon-bg);
   color: var(--admin-purple-600);
+}
+
+[data-theme='dark'] .admin-stat__icon {
+  color: #c4b5fd;
 }
 
 /* ---- Element Plus RTL/table adjustments ------------------------------- */
 .admin-shell .el-table {
-  --el-table-header-bg-color: #f5f3ff;
-  --el-table-header-text-color: #4c1d95;
-  --el-table-row-hover-bg-color: #faf7ff;
-  --el-table-border-color: #f1ebff;
+  --el-table-bg-color: var(--admin-surface);
+  --el-table-tr-bg-color: var(--admin-surface);
+  --el-table-header-bg-color: var(--admin-table-head-bg);
+  --el-table-header-text-color: var(--admin-table-head-text);
+  --el-table-text-color: var(--admin-text);
+  --el-table-row-hover-bg-color: var(--admin-table-hover);
+  --el-table-border-color: var(--admin-table-border);
+  --el-table-expanded-cell-bg-color: var(--admin-surface);
 }
 
 .admin-shell .el-table th.el-table__cell {
@@ -152,4 +166,36 @@
 
 .admin-muted {
   color: var(--admin-muted);
+}
+
+/* The panel's Tailwind utilities are literal violet/white values, which cannot
+   follow the palette on their own. These overrides give the same roles a night
+   colour inside the admin shell only. */
+[data-theme='dark'] .admin-shell .text-violet-900 {
+  color: var(--admin-heading);
+}
+
+[data-theme='dark'] .admin-shell .text-violet-800 {
+  color: #ddd6fe;
+}
+
+[data-theme='dark'] .admin-shell .text-violet-500 {
+  color: #a78bfa;
+}
+
+[data-theme='dark'] .admin-shell .border-violet-100 {
+  border-color: var(--admin-border);
+}
+
+[data-theme='dark'] .admin-shell .border-violet-200 {
+  border-color: var(--admin-border-strong);
+}
+
+[data-theme='dark'] .admin-shell .bg-white\/90 {
+  background-color: var(--admin-header-bg) !important;
+}
+
+[data-theme='dark'] .admin-shell .el-alert--warning.is-light {
+  background-color: #3a2410;
+  color: #fcd9a4;
 }

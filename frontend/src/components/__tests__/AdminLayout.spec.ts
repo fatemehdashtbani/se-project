@@ -47,6 +47,10 @@ describe('AdminLayout (F-030, F-037)', () => {
     expect(wrapper.get('main').classes()).toContain('min-w-0');
     expect(wrapper.get('div').attributes('dir')).toBe('rtl');
     expect(wrapper.get('div').classes()).toContain('admin-shell');
+    // The whole panel reads its surfaces from these tokens, so the global
+    // theme switch repaints every section and not only the sidebar (F-040).
+    expect(wrapper.get('div').attributes('style')).toContain('--admin-surface');
+    expect(wrapper.get('div').attributes('style')).toContain('--admin-bg');
     expect(wrapper.text()).toContain('پنل مدیریت');
     expect(wrapper.text()).toContain('داشبورد');
   });

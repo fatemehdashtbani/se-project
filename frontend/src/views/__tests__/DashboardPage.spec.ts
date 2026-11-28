@@ -15,8 +15,12 @@ const {
   authStore,
   routineStore,
   mentorApplicationStore,
+  templateStore,
   fetchRoutinesMock,
   fetchApplicationMock,
+  fetchTemplatesMock,
+  adoptTemplateMock,
+  fetchAdoptionsMock,
   createRoutineMock,
   updateRoutineMock,
   deleteRoutineMock,
@@ -24,6 +28,33 @@ const {
   return {
     fetchRoutinesMock: vi.fn(),
     fetchApplicationMock: vi.fn(),
+    fetchTemplatesMock: vi.fn(),
+    adoptTemplateMock: vi.fn(),
+    fetchAdoptionsMock: vi.fn(),
+    templateStore: {
+      templates: [] as {
+        id: string;
+        title: string;
+        description: string | null;
+        category: string | null;
+        duration_days: number | null;
+        is_published: boolean;
+        created_at: string;
+        updated_at: string;
+      }[],
+      adoptions: [] as {
+        id: string;
+        template_id: string | null;
+        template_title: string;
+        routine_id: string | null;
+        created_at: string;
+      }[],
+      isLoading: false,
+      fetchPublished: vi.fn(),
+      fetchAdoptions: vi.fn(),
+      adoptTemplate: vi.fn(),
+      isAdopted: vi.fn(),
+    },
     mentorApplicationStore: {
       application: null as {
         id: string;
@@ -79,6 +110,10 @@ vi.mock('@/stores/mentorApplication', () => ({
   useMentorApplicationStore: () => mentorApplicationStore,
 }));
 
+vi.mock('@/stores/templates', () => ({
+  useTemplateStore: () => templateStore,
+}));
+
 const SIGNED_IN_USER = {
   id: '6f0f8f2e-8f6a-4d0e-9d3f-2b1c0a9e8d7c',
   email: 'user@example.com',
@@ -86,6 +121,17 @@ const SIGNED_IN_USER = {
   timezone: 'UTC',
   first_name: 'سارا',
   username: 'sara_ahmadi',
+};
+
+const TEMPLATE = {
+  id: '44444444-4444-4444-8444-444444444444',
+  title: 'برنامه ورزشی ۳۰ روزه',
+  description: 'تمرین‌های خانگی',
+  category: 'ورزش',
+  duration_days: 30,
+  is_published: true,
+  created_at: '2026-11-27T09:00:00Z',
+  updated_at: '2026-11-27T09:00:00Z',
 };
 
 const ROUTINE: Routine = {
@@ -118,6 +164,19 @@ describe('DashboardPage (F-023, F-026, F-005)', () => {
     fetchApplicationMock.mockReset().mockResolvedValue(undefined);
     mentorApplicationStore.fetchMine = fetchApplicationMock;
     mentorApplicationStore.application = null;
+    fetchTemplatesMock.mockReset().mockResolvedValue(undefined);
+    adoptTemplateMock.mockReset().mockResolvedValue(undefined);
+    fetchAdoptionsMock.mockReset().mockResolvedValue(undefined);
+    templateStore.fetchPublished = fetchTemplatesMock;
+    templateStore.fetchAdoptions = fetchAdoptionsMock;
+    templateStore.adoptTemplate = adoptTemplateMock;
+    templateStore.templates = [];
+    templateStore.adoptions = [];
+    templateStore.isAdopted
+      .mockReset()
+      .mockImplementation((id: string) =>
+        templateStore.adoptions.some((adoption) => adoption.template_id === id),
+      );
     routineStore.routines = [];
     authStore.user = { ...SIGNED_IN_USER };
     authStore.isLoading = false;
@@ -213,6 +272,110 @@ describe('DashboardPage (F-023, F-026, F-005)', () => {
     expect(fetchRoutinesMock).toHaveBeenCalledTimes(1);
   });
 
+  it('fetches the published templates when mounted', () => {
+    mountPage();
+
+    expect(fetchTemplatesMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the administrator-published template on the dashboard home', () => {
+    templateStore.templates = [
+      {
+        id: '44444444-4444-4444-8444-444444444444',
+        title: 'برنامه ورزشی ۳۰ روزه',
+        description: 'تمرین‌های خانگی',
+        category: 'ورزش',
+        duration_days: 30,
+        is_published: true,
+        created_at: '2026-11-27T09:00:00Z',
+        updated_at: '2026-11-27T09:00:00Z',
+      },
+    ];
+    const wrapper = mountPage();
+
+    expect(wrapper.text()).toContain('قالب‌های آماده');
+    expect(wrapper.text()).toContain('برنامه ورزشی ۳۰ روزه');
+    expect(wrapper.text()).toContain('تمرین‌های خانگی');
+    expect(wrapper.text()).toContain('ورزش');
+    expect(wrapper.text()).toContain('۳۰ روز');
+  });
+
+  it('hides the template section when nothing is published', () => {
+    const wrapper = mountPage();
+
+    expect(wrapper.text()).not.toContain('قالب‌های آماده');
+  });
+
+  it('puts the use button inside the template card', () => {
+    templateStore.templates = [TEMPLATE];
+    const wrapper = mountPage();
+
+    const card = wrapper.get('section ul li');
+    expect(card.text()).toContain(TEMPLATE.title);
+    expect(findButton(wrapper, 'استفاده از این قالب').exists()).toBe(true);
+  });
+
+  it('activates the template for the user and confirms it on screen', async () => {
+    templateStore.templates = [TEMPLATE];
+    const wrapper = mountPage();
+
+    await findButton(wrapper, 'استفاده از این قالب').trigger('click');
+    await flushPromises();
+
+    expect(adoptTemplateMock).toHaveBeenCalledWith(TEMPLATE.id);
+    expect(wrapper.text()).toContain(`قالب «${TEMPLATE.title}» برای شما فعال شد.`);
+    expect(fetchRoutinesMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('reports a failed activation without claiming success', async () => {
+    templateStore.templates = [TEMPLATE];
+    adoptTemplateMock.mockRejectedValue(new Error('boom'));
+    const wrapper = mountPage();
+
+    await findButton(wrapper, 'استفاده از این قالب').trigger('click');
+    await flushPromises();
+
+    expect(wrapper.text()).toContain('فعال‌سازی قالب ناموفق بود.');
+    expect(wrapper.text()).not.toContain('برای شما فعال شد');
+  });
+
+  it('lists the templates the user already activated', () => {
+    templateStore.templates = [TEMPLATE];
+    templateStore.adoptions = [
+      {
+        id: 'adoption-id',
+        template_id: TEMPLATE.id,
+        template_title: TEMPLATE.title,
+        routine_id: 'routine-id',
+        created_at: '2026-11-28T10:00:00Z',
+      },
+    ];
+    const wrapper = mountPage();
+
+    expect(wrapper.text()).toContain('قالب‌های استفاده‌شده');
+    const used = wrapper.get('[data-test="used-templates"]');
+    expect(used.text()).toContain(TEMPLATE.title);
+  });
+
+  it('marks an already activated template instead of offering the button again', () => {
+    templateStore.templates = [TEMPLATE];
+    templateStore.adoptions = [
+      {
+        id: 'adoption-id',
+        template_id: TEMPLATE.id,
+        template_title: TEMPLATE.title,
+        routine_id: 'routine-id',
+        created_at: '2026-11-28T10:00:00Z',
+      },
+    ];
+    const wrapper = mountPage();
+
+    expect(wrapper.findAll('button').some((b) => b.text() === 'استفاده از این قالب')).toBe(
+      false,
+    );
+    expect(wrapper.text()).toContain('فعال شد');
+  });
+
   it('shows the My Routines heading and the Persian empty state', () => {
     const wrapper = mountPage();
 
@@ -279,6 +442,14 @@ describe('DashboardPage (F-023, F-026, F-005)', () => {
 
     expect(updateRoutineMock).not.toHaveBeenCalled();
     expect(wrapper.text()).toContain('عنوان روتین الزامی است.');
+  });
+
+  it('still renders the dashboard when the template request fails', async () => {
+    fetchTemplatesMock.mockRejectedValue(new Error('offline'));
+    const wrapper = mountPage();
+
+    expect(wrapper.text()).toContain('داشبورد');
+    expect(wrapper.text()).not.toContain('قالب‌های آماده');
   });
 
   it('opens an inline form and saves a new routine', async () => {
