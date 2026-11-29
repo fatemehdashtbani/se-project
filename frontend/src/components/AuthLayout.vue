@@ -3,12 +3,22 @@
     <!-- First child, so RTL places the artwork on the right at desktop width.
          On mobile the picture is pinned to the top of the viewport at its own
          aspect ratio, so all of it stays visible and scrolling the form never
-         moves it; the form rises from the bottom as a sheet over its lower edge. -->
-    <div class="pointer-events-none fixed inset-x-0 top-0 lg:relative lg:inset-auto lg:h-auto lg:min-h-screen">
+         moves it; the form rises from the bottom as a sheet over its lower edge.
+         On laptops the whole picture is fitted inside the column (never cropped);
+         a blurred copy fills the leftover side bands. -->
+    <div
+      class="pointer-events-none fixed inset-x-0 top-0 lg:relative lg:inset-auto lg:h-auto lg:min-h-screen lg:overflow-hidden lg:bg-slate-900"
+    >
       <img
         src="/login-bg.webp"
         alt=""
-        class="block w-full lg:absolute lg:inset-0 lg:h-full lg:object-cover"
+        aria-hidden="true"
+        class="hidden lg:absolute lg:inset-0 lg:block lg:h-full lg:w-full lg:scale-125 lg:object-cover lg:blur-3xl lg:opacity-70"
+      />
+      <img
+        src="/login-bg.webp"
+        alt=""
+        class="relative block w-full lg:absolute lg:inset-0 lg:h-full lg:object-contain"
       />
       <div
         class="absolute inset-0 bg-gradient-to-t from-slate-900 via-slate-900/10 to-transparent lg:from-slate-900/80 lg:via-slate-900/20"
