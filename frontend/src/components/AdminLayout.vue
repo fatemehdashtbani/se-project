@@ -7,7 +7,7 @@
         class="admin-header sticky top-0 z-10 flex flex-wrap items-center justify-between gap-3 border-b border-violet-100 bg-white/90 px-4 py-3 backdrop-blur sm:px-6"
       >
         <div class="min-w-0">
-          <p class="text-xs font-medium text-violet-500">پنل مدیریت روتین کده</p>
+          <p class="text-xs font-medium text-violet-500">پنل مدیریت روتین یار</p>
           <h1 class="truncate text-lg font-extrabold text-violet-900">
             {{ pageTitle }}
           </h1>

@@ -1,9 +1,13 @@
 # Software Architecture Document (SAD)
 
-**Product:** Routine Manager — Online Routine & Habit Management Platform
-**Status:** Initial architecture baseline
-**Version:** 1.0
-**Date:** 2026-11-18
+**Product:** روتین یار (Routine Yar) — Online Routine & Habit Management Platform
+**Status:** Initial architecture baseline (updated with the implemented v1.1 structure)
+**Version:** 1.1
+**Date:** 2026-11-29
+
+> The official requirements baseline is `docs/SRS.md`. This SAD describes the
+> target architecture; section 4.4 and section 6.1 record what is implemented
+> today so the document and the repository do not drift apart.
 
 ## 1. Purpose and scope
 
@@ -125,6 +129,49 @@ routine-manager/
 
 Note: no Docker or Kubernetes for local development per project constraints.
 
+### 4.4 Implemented structure (v1.1)
+
+The repository currently uses the following layout:
+
+```
+frontend/
+├── index.html                 Vite entry (RTL, dark theme default)
+├── src/
+│   ├── views/                 Route-level pages: Login, Register, ForgotPassword,
+│   │   │                      ResetPassword, Dashboard, Profile, Checklist,
+│   │   │                      Calendar, Notes, Mentor, BecomeMentor, Forbidden
+│   │   └── admin/             AdminHome, AdminUsers, AdminMentors, AdminContent,
+│   │                          AdminSystem
+│   ├── components/            Shared UI: AuthLayout, AdminLayout, AdminSidebar,
+│   │   │                      BottomNav, ThemeToggle, MentorSection, icons/*
+│   ├── stores/                Pinia: auth, routine, checklist, notes, calendar,
+│   │                          mentor, mentorApplication, templates, admin
+│   ├── router/                Routes plus authentication and role guards
+│   ├── shared/                API client, validation, Persian error mapping,
+│   │                          theme helpers, date/path formatting
+│   └── assets/                Tailwind entry and global styles
+├── e2e/                       Playwright journeys against a real backend
+└── public/                    Static artwork (login background)
+
+backend/
+├── app/
+│   ├── api/                   FastAPI routers and dependencies
+│   ├── services/              Application use cases (ownership, consent, plans)
+│   ├── schemas/               Pydantic request/response contracts
+│   ├── infrastructure/        SQLAlchemy models/session, security, email
+│   └── core/                  Settings, error envelope, rate limiting
+├── migrations/                Alembic revisions
+└── tests/                     pytest API, service, and time-zone tests
+
+docs/                          SRS, SAD, ADRs, feature SPEC/PLANs
+```
+
+Frontend business rules live in `stores/` and `shared/`; views only orchestrate
+UI state. Backend routers stay thin: parsing, authentication context, and status
+codes live in `api/`, while invariants and authorization live in `services/` and
+persistence adapters in `infrastructure/`.
+
+
 ## 5. Context and main components
 
 User Browser        Mentor Browser        Admin Browser        Android App
@@ -190,6 +237,38 @@ specifications and ADRs):
 Use explicit foreign keys, unique constraints, check constraints, indexes, and
 deletion policies. Prefer deactivation/soft deletion for records referenced by
 check-ins and audit.
+
+### 6.1 Implemented database schema (v1.1)
+
+SQLAlchemy models in `backend/app/infrastructure/db/models.py`; schema changes
+ship as Alembic revisions. SQLite is used for development and tests, PostgreSQL
+is the production target.
+
+| Table | Purpose and key columns |
+|---|---|
+| `users` | Account identity: `id` (UUID PK), `email` (unique), `password_hash`, `role` (`user`/`mentor`/`admin`), `is_active`, `is_banned`, `timezone` (IANA), `username` (unique), `first_name`, `last_name`, `phone_number`, `created_at`. |
+| `refresh_tokens` | Hashed refresh tokens with `family_id`, `expires_at`, `revoked_at`; rotation and replay detection. |
+| `password_reset_tokens` | Single-use reset tokens stored as SHA-256 hashes with `expires_at` and `used_at`. |
+| `routines` | User-owned routine: `id`, `user_id` → `users`, `title`, `description`, `is_active`, `created_at`, `updated_at`, `deleted_at` (soft delete). |
+| `checklist_items` | Personal checklist lines: `user_id`, `title`, `is_done`, timestamps. |
+| `notes` | Free-form notes: `user_id`, `title`, `content`, timestamps. |
+| `calendar_events` | Dated entries: `user_id`, `title`, `event_date`, optional `event_time`. |
+| `mentor_profiles` | Public mentor presentation: one row per mentor `user_id`, `headline`, `bio`. |
+| `mentor_grants` | Consent record: `user_id`, `mentor_id`, `granted_at`, `revoked_at`; unique pair, history retained. |
+| `mentor_messages` | 1:1 thread: `user_id`, `mentor_id`, `sender_id`, `body`, `created_at`; indexed by thread. |
+| `mentor_programs` | Plans a mentor sends to a consenting client; optional link to the adopted `routine_id`. |
+| `mentor_applications` | One application per account with `status` (`pending`/`approved`/`rejected`) and review metadata. |
+| `habit_categories` | Admin-defined categories: `name` (unique), `description`, `color`. |
+| `routine_templates` | Admin-published templates: `title`, `description`, `category`, `duration_days`, `is_published`. |
+| `routine_template_adoptions` | Idempotent per user/template; snapshots `template_title` and the created `routine_id`. |
+| `broadcasts` | Admin announcements: `title`, `body`, `audience`, `created_by`. |
+| `system_logs` | Audit/error records: `level`, `event`, `message`, `status_code`, `method`, `path`, `actor_id`, `created_at`. |
+
+`check_ins` is the next table in Phase 2 (F-007). It will store the UTC instant,
+the user's IANA timezone at check-in, a denormalized `local_date`
+(`YYYY-MM-DD`), and a status, with a database unique constraint on
+`(routine_id, local_date)`.
+
 
 ## 7. Identity and authorization
 

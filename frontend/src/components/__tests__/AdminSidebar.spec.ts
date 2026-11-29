@@ -57,7 +57,7 @@ describe('AdminSidebar (F-030, F-037)', () => {
     expect(aside.attributes('dir')).toBe('rtl');
     expect(aside.classes()).toContain('admin-sidebar');
     expect(aside.classes()).toContain('h-screen');
-    expect(wrapper.text()).toContain('روتین کده');
+    expect(wrapper.text()).toContain('روتین یار');
     expect(wrapper.text()).toContain('پنل مدیریت');
   });
 

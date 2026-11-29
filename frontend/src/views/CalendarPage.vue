@@ -2,7 +2,7 @@
   <div dir="rtl" class="min-h-screen bg-slate-900 text-slate-100">
     <header class="border-b border-slate-800 bg-slate-900">
       <div class="mx-auto flex max-w-5xl items-center justify-between px-4 py-4 sm:px-6">
-        <p class="text-xl font-extrabold tracking-tight text-white sm:text-2xl">روتین کده</p>
+        <p class="text-xl font-extrabold tracking-tight text-white sm:text-2xl">روتین یار</p>
       </div>
     </header>
 

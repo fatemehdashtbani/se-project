@@ -4,11 +4,11 @@
          On mobile the picture is pinned to the top of the viewport at its own
          aspect ratio, so all of it stays visible and scrolling the form never
          moves it; the form rises from the bottom as a sheet over its lower edge.
-         On laptops the column is exactly as wide as the artwork's 3:4 ratio at
-         full viewport height (capped at half the screen), so the picture fills
-         it completely: never cropped, and no side bands to cover up. -->
+         On laptops the column keeps the artwork's own 4:3 ratio at full viewport
+         height (never wider than the space left of the form), so the picture is
+         shown whole instead of being cropped. -->
     <div
-      class="pointer-events-none fixed inset-x-0 top-0 lg:relative lg:inset-auto lg:h-auto lg:min-h-screen lg:w-[min(50vw,75vh)] lg:shrink-0 lg:overflow-hidden"
+      class="pointer-events-none fixed inset-x-0 top-0 lg:relative lg:inset-auto lg:h-auto lg:min-h-screen lg:w-[min(133.33vh,calc(100vw-27rem))] lg:shrink-0 lg:overflow-hidden"
     >
       <img
         src="/login-bg.webp"
@@ -32,7 +32,7 @@
         class="w-full max-w-md rounded-3xl border border-slate-700/60 bg-slate-900/95 px-5 pb-8 pt-7 shadow-2xl backdrop-blur sm:px-7 lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none lg:backdrop-blur-none"
       >
         <header class="mb-8 text-center">
-          <p class="text-3xl font-extrabold tracking-tight text-white">روتین کده</p>
+          <p class="text-3xl font-extrabold tracking-tight text-white">روتین یار</p>
           <p class="mt-2 text-sm text-slate-400">همیار روزانه‌ی عادت‌ها و روتین‌ها</p>
         </header>
 

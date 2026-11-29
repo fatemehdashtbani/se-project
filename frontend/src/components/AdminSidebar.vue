@@ -11,7 +11,7 @@
         <el-icon :size="20"><DataLine /></el-icon>
       </span>
       <div class="min-w-0">
-        <p class="text-lg font-extrabold text-white">روتین کده</p>
+        <p class="text-lg font-extrabold text-white">روتین یار</p>
         <p class="text-xs text-violet-200">پنل مدیریت</p>
       </div>
     </div>

@@ -87,6 +87,7 @@ No sprint has been committed yet. Select work only from tasks whose status is `R
 
 | Date | Change |
 |---|---|
+| 2026-11-29 | Project officially renamed from «روتین کده» to «روتین یار» (Routine Yar); the official `docs/SRS.md` was created and `docs/ARCHITECTURE.md` (SAD) updated with the implemented folder structure and database schema. |
 | 2026-11-19 | Backlog corrected: F-002 retitled to "Login UI (mock auth) — Frontend only"; F-019 (Identity Backend) added as P0/Ready; F-003 and F-004 dependencies moved from F-002 to F-019. |
 | 2026-11-19 | F-002 login UI implemented (TDD, 8 component tests) and marked Done; email-format validation added. Visual layout verification deferred to Playwright E2E in F-017. |
 | 2026-11-19 | F-019 closed as Done (all 8 FRs implemented, 18 backend tests green); title corrected to drop the deferred Password Reset scope. F-023 (Frontend Auth Integration) added as P0/Approved with SPEC and PLAN. |

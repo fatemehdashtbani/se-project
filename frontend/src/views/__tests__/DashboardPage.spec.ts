@@ -191,7 +191,7 @@ describe('DashboardPage (F-023, F-026, F-005)', () => {
   it('renders the app name and the dashboard heading', () => {
     const wrapper = mountPage();
 
-    expect(wrapper.text()).toContain('روتین کده');
+    expect(wrapper.text()).toContain('روتین یار');
     expect(wrapper.text()).toContain('داشبورد');
   });
 
@@ -199,17 +199,17 @@ describe('DashboardPage (F-023, F-026, F-005)', () => {
     const wrapper = mountPage();
 
     expect(wrapper.text()).toContain(
-      'کاربر سارا به روتین کده خوش آمدید.',
+      'کاربر سارا به روتین یار خوش آمدید.',
     );
     expect(wrapper.text()).not.toContain('به\u200cزودی');
   });
 
   it('falls back to the username, then to «کاربر»', () => {
     authStore.user = { ...SIGNED_IN_USER, first_name: null };
-    expect(mountPage().text()).toContain('کاربر sara_ahmadi به روتین کده خوش آمدید');
+    expect(mountPage().text()).toContain('کاربر sara_ahmadi به روتین یار خوش آمدید');
 
     authStore.user = { ...SIGNED_IN_USER, first_name: null, username: null };
-    expect(mountPage().text()).toContain('کاربر کاربر به روتین کده خوش آمدید');
+    expect(mountPage().text()).toContain('کاربر کاربر به روتین یار خوش آمدید');
   });
 
   it('keeps the header free of profile and logout controls', () => {
@@ -217,7 +217,7 @@ describe('DashboardPage (F-023, F-026, F-005)', () => {
 
     const header = wrapper.get('header');
 
-    expect(header.text()).toContain('روتین کده');
+    expect(header.text()).toContain('روتین یار');
     expect(header.findAll('button')).toHaveLength(0);
     expect(header.findAllComponents(RouterLinkStub)).toHaveLength(0);
     expect(wrapper.find('button[aria-label="خروج از حساب"]').exists()).toBe(false);
