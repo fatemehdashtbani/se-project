@@ -14,8 +14,7 @@
     <main class="mx-auto max-w-5xl px-4 py-10 pb-24 sm:px-6">
       <h1 class="app-heading text-2xl font-bold">داشبورد</h1>
       <p class="app-muted mt-2 text-sm">
-        کاربر {{ authStore.user?.first_name || authStore.user?.username || 'کاربر' }} به روتین یار
-        خوش آمدید.
+        {{ (authStore.user?.role === 'mentor' ? 'مربی' : 'کاربر') + ' ' + (authStore.user?.first_name || authStore.user?.username || 'کاربر') }} به روتین یار خوش آمدید.
       </p>
 
       <section class="app-card mt-10 p-5 sm:p-6">

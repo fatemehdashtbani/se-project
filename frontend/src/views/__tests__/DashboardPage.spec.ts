@@ -204,6 +204,13 @@ describe('DashboardPage (F-023, F-026, F-005)', () => {
     expect(wrapper.text()).not.toContain('به\u200cزودی');
   });
 
+  it('greets a mentor by the mentor label', () => {
+    authStore.user = { ...SIGNED_IN_USER, role: 'mentor' as UserRole };
+    const wrapper = mountPage();
+
+    expect(wrapper.text()).toContain('مربی سارا به روتین یار خوش آمدید.');
+  });
+
   it('falls back to the username, then to «کاربر»', () => {
     authStore.user = { ...SIGNED_IN_USER, first_name: null };
     expect(mountPage().text()).toContain('کاربر sara_ahmadi به روتین یار خوش آمدید');
