@@ -131,6 +131,16 @@
   }
 }
 
+/* Phones: soften the bottom edge of the sharp artwork banner so it dissolves
+   into the blurred copy behind the glass sheet instead of ending in a hard
+   cut. Laptops keep the picture filling its column. */
+@media (max-width: 1023px) {
+  [data-test='auth-artwork'] img {
+    -webkit-mask-image: linear-gradient(to bottom, #000 45%, transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 45%, transparent 100%);
+  }
+}
+
 .app-item {
   border: 1px solid var(--panel-border);
   border-radius: 12px;

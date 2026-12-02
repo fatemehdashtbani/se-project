@@ -22,6 +22,16 @@
       >
         عادت‌های کوچک، تغییرات بزرگ
       </p>
+
+      <!-- Phones only: a soft blur over the bottom of the artwork so its lower
+           edge dissolves instead of ending in a hard cut, while the sharp
+           banner stays pinned above the scrolling sheet. -->
+      <div
+        data-test="auth-fade"
+        aria-hidden="true"
+        class="pointer-events-none absolute inset-x-0 bottom-0 h-2/5 lg:hidden"
+        style="backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); mask-image: linear-gradient(to top, #000 0%, transparent 100%); -webkit-mask-image: linear-gradient(to top, #000 0%, transparent 100%)"
+      ></div>
     </div>
 
     <!-- Phones only: a fixed, blurred copy of the artwork fills the page behind
