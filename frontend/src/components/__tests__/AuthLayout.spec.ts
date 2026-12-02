@@ -25,21 +25,23 @@ describe('AuthLayout (F-042)', () => {
     const artwork = wrapper.get('[data-test="auth-artwork"]');
     const formColumn = wrapper.get('[data-test="auth-form-column"]');
 
-    expect(artwork.classes()).toEqual(expect.arrayContaining(['h-[29vh]', 'w-full']));
+    expect(artwork.classes()).toEqual(expect.arrayContaining(['w-full']));
     expect(artwork.classes()).toEqual(expect.arrayContaining(['lg:w-2/3', 'lg:h-screen']));
     expect(formColumn.classes()).toEqual(expect.arrayContaining(['lg:w-1/3', 'lg:h-screen']));
     // The artwork comes first, so the right-to-left page puts it on the right.
     expect(wrapper.get('div').element.firstElementChild).toBe(artwork.element);
   });
 
-  it('crops the artwork to fill its band on phones and its column on laptops', () => {
+  it('shows the whole artwork on phones and fills its column on laptops', () => {
     const wrapper = mountLayout();
 
     const artwork = wrapper.get('[data-test="auth-artwork"] img');
 
     expect(artwork.attributes('src')).toBe('/login-bg.webp');
-    expect(artwork.classes()).toEqual(expect.arrayContaining(['h-full', 'w-full']));
-    expect(artwork.classes()).toContain('object-cover');
+    // Phones keep the picture's own ratio, so the top of the artwork is never cut.
+    expect(artwork.classes()).toEqual(expect.arrayContaining(['h-auto', 'w-full']));
+    expect(artwork.classes()).not.toContain('object-cover');
+    expect(artwork.classes()).toEqual(expect.arrayContaining(['lg:h-full', 'lg:object-cover']));
   });
 
   it('docks one login sheet under the banner and keeps the card on top', () => {

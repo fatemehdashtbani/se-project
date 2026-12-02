@@ -4,16 +4,17 @@
     class="auth-shell app-shell flex min-h-screen flex-col lg:h-screen lg:flex-row lg:overflow-hidden"
     :style="themeStyle"
   >
-    <!-- A full-width banner on phones; on laptops the right two thirds of the
-         page, holding the artwork at full height. -->
+    <!-- A full-width banner on phones that shows the whole artwork (its own
+         aspect ratio, never cropped); on laptops the right two thirds of the
+         page, filled at full height. -->
     <div
       data-test="auth-artwork"
-      class="relative h-[29vh] min-h-[190px] w-full shrink-0 overflow-hidden lg:h-screen lg:w-2/3"
+      class="relative w-full shrink-0 overflow-hidden lg:h-screen lg:w-2/3"
     >
       <img
         src="/login-bg.webp"
         alt=""
-        class="h-full w-full object-cover object-[50%_32%] lg:object-center"
+        class="block h-auto w-full lg:h-full lg:w-full lg:object-cover lg:object-center"
       />
       <p
         class="absolute inset-x-0 bottom-5 hidden px-4 text-center text-sm font-medium text-white/95 [text-shadow:0_2px_10px_rgba(2,6,23,0.85)] lg:block"

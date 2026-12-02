@@ -39,6 +39,14 @@
   color: var(--admin-sidebar-text);
 }
 
+/* `text-white` is remapped to a dark ink by the light palette for light
+   surfaces. The sidebar keeps its purple gradient in both themes, so its brand,
+   avatar and admin name must stay white there instead of vanishing. */
+[data-theme='light'] .admin-sidebar .text-white,
+[data-theme='light'] .admin-sidebar .hover\:text-white:hover {
+  color: #ffffff;
+}
+
 .admin-sidebar .el-menu {
   background: transparent;
   border-inline-end: none;
