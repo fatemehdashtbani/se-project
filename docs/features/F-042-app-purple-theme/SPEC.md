@@ -35,7 +35,10 @@ artwork only in a side column instead of using it as the page itself.
    viewport height (`h-full w-full object-cover`); on phones it becomes a
    full-width band across the top of the page (about a third of the viewport
    height) instead of the page background.
-6. The login sheet is docked under the artwork band on phones, with its own
+6. On phones the artwork band is pinned to the top of the viewport (`sticky`),
+   so scrolling moves only the login sheet, which rides up over the picture;
+   the band keeps its whole, uncropped frame at every scroll position.
+7. The login sheet is docked under the artwork band on phones, with its own
    gradient panel surface and rounded top corners riding a few pixels over the
    picture, so the artwork shows through the corners. At laptop width the same
    surface becomes an inset, rounded card filling the left third. There is no
@@ -65,16 +68,17 @@ artwork only in a side column instead of using it as the page itself.
   thirds artwork (right) / one third card (left) at laptop widths, with the
   picture filling the full page height, the tagline over the artwork and the
   login sheet as an inset rounded card in the left column.
-- On phones the picture is a top band of about a third of the viewport and the
-  login sheet is docked under it, full width, with its rounded top corners over
-  the picture.
+- On phones the picture is a top band of its own aspect ratio that stays fixed
+  while the page scrolls, and the login sheet is docked under it, full width,
+  with its rounded top corners over the picture; scrolling moves the sheet over
+  the pinned picture instead of the picture off the screen.
 - `/dashboard` renders with the purple shell, white (light) / deep-purple (night)
   cards, violet primary buttons and lavender borders, in both themes.
 - Fields, links and the primary button on the auth pages follow the palette in
   both themes.
 - Unit tests fail if the app palette drifts from the admin palette, if a token is
   missing from either palette, if the night surfaces are not dark, if the
-  two-thirds/one-third split changes, or if the artwork or the docked login sheet
-  disappears.
+  two-thirds/one-third split changes, if the phone banner loses its sticky pin,
+  or if the artwork or the docked login sheet disappears.
 - The dashboard's existing behaviour tests (routines, templates, mentor links,
   bottom navigation) still pass unchanged.

@@ -5,11 +5,12 @@
     :style="themeStyle"
   >
     <!-- A full-width banner on phones that shows the whole artwork (its own
-         aspect ratio, never cropped); on laptops the right two thirds of the
-         page, filled at full height. -->
+         aspect ratio, never cropped) and stays pinned while the login sheet
+         scrolls over it; on laptops the right two thirds of the page, filled
+         at full height. -->
     <div
       data-test="auth-artwork"
-      class="relative w-full shrink-0 overflow-hidden lg:h-screen lg:w-2/3"
+      class="sticky top-0 z-0 w-full shrink-0 overflow-hidden lg:h-screen lg:w-2/3"
     >
       <img
         src="/login-bg.webp"

@@ -44,6 +44,19 @@ describe('AuthLayout (F-042)', () => {
     expect(artwork.classes()).toEqual(expect.arrayContaining(['lg:h-full', 'lg:object-cover']));
   });
 
+  it('pins the banner on phones so only the login sheet scrolls', () => {
+    const wrapper = mountLayout();
+
+    const artwork = wrapper.get('[data-test="auth-artwork"]');
+    const formColumn = wrapper.get('[data-test="auth-form-column"]');
+
+    // Sticky, not relative, so the artwork holds its place in the viewport.
+    expect(artwork.classes()).toEqual(expect.arrayContaining(['sticky', 'top-0']));
+    expect(artwork.classes()).not.toContain('relative');
+    // The sheet rides above the pinned picture as it scrolls up.
+    expect(formColumn.classes()).toContain('z-10');
+  });
+
   it('docks one login sheet under the banner and keeps the card on top', () => {
     const wrapper = mountLayout();
 
