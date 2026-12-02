@@ -224,11 +224,13 @@ describe('DashboardPage (F-023, F-026, F-005)', () => {
     expect(wrapper.find('[aria-label="پروفایل"]').exists()).toBe(false);
   });
 
-  it('uses a dark background for the shell and top bar', () => {
+  it('paints the shell and top bar with the shared panel palette', () => {
     const wrapper = mountPage();
 
-    expect(wrapper.get('div').classes()).toContain('bg-slate-900');
-    expect(wrapper.get('header').classes()).toContain('bg-slate-900');
+    const shell = wrapper.get('div');
+    expect(shell.classes()).toContain('app-shell');
+    expect(shell.attributes('style')).toContain('--panel-bg');
+    expect(wrapper.get('header').classes()).toContain('app-header');
   });
 
   it('links the mentor collaboration button to the application page', () => {
