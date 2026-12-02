@@ -23,9 +23,10 @@ is presentation only, and the theme mechanism already exists (F-032/F-040).
    - `frontend/src/components/__tests__/AuthLayout.spec.ts`: the shell carries
      `app-shell` and the palette variables; the page splits into a two-thirds
      artwork column (first child, right in RTL) and a one-third form column;
-     the artwork filling that column's height with `object-cover`; a blurred,
-     hidden-from-assistive-tech copy of the picture behind the card; brand,
-     heading, tagline and slot are present; the title block is optional.
+     the artwork filling its top band (phones) / column height (laptops) with
+     `object-cover`; the login sheet docked under the band with its rounded top
+     corners over the picture and no blurred backdrop; brand, heading, tagline
+     and slot are present; the title block is optional.
    - `frontend/src/views/__tests__/DashboardPage.spec.ts`: the shell and header
      use the panel theme (`app-shell` + palette variables, `app-header`).
 2. **GREEN**
@@ -35,9 +36,8 @@ is presentation only, and the theme mechanism already exists (F-032/F-040).
      pills, alerts, list dividers, slate remap and the `.auth-panel` field rules.
    - `frontend/src/main.ts`: import `app.css` after `admin.css`.
    - `frontend/src/components/AuthLayout.vue`: two-thirds artwork column
-     (full page height, fixed to the viewport on phones), gradient, tagline,
-     one-third form column with the blurred artwork backdrop and the card,
-     palette binding.
+     (full page height at laptop width, a top band on phones), tagline, the
+     one-third form column whose sheet is an inset card, palette binding.
    - `frontend/src/views/DashboardPage.vue`: purple header/sections/cards,
      `app-*` buttons and inputs; logic unchanged.
 3. **REFACTOR** — remove leftover literal slate/blue utilities in the dashboard

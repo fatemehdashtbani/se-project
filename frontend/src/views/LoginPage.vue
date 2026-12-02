@@ -8,12 +8,8 @@
       {{ serverError }}
     </p>
 
-    <form class="space-y-5" novalidate @submit.prevent="handleSubmit">
-      <div
-        class="grid grid-cols-2 gap-1 rounded-xl border border-slate-800 bg-slate-800/60 p-1"
-        role="tablist"
-        aria-label="روش ورود"
-      >
+    <form class="space-y-4" novalidate @submit.prevent="handleSubmit">
+      <div class="grid grid-cols-2 gap-2" role="tablist" aria-label="روش ورود">
         <button
           v-for="option in LOGIN_MODES"
           :key="option.value"
@@ -33,7 +29,7 @@
       </div>
 
       <div>
-        <label for="identifier" class="mb-2 block text-sm text-slate-300">
+        <label for="identifier" class="mb-1.5 block text-sm text-slate-300">
           {{ identifierLabel }}
         </label>
         <input
@@ -44,7 +40,7 @@
           :autocomplete="mode === 'email' ? 'email' : 'tel'"
           :placeholder="mode === 'email' ? 'you@example.com' : '09121234567'"
           dir="ltr"
-          class="w-full rounded-xl border border-slate-700 bg-slate-800 px-4 py-3 text-left text-slate-100 placeholder:text-slate-500 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/40"
+          class="w-full rounded-xl border border-slate-700 bg-slate-800 px-4 py-2.5 text-left text-slate-100 placeholder:text-slate-500 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/40"
           :aria-invalid="errors.identifier ? 'true' : 'false'"
           :aria-describedby="errors.identifier ? 'identifier-error' : undefined"
         />
@@ -59,7 +55,7 @@
       </div>
 
       <div>
-        <label for="password" class="mb-2 block text-sm text-slate-300">رمز عبور</label>
+        <label for="password" class="mb-1.5 block text-sm text-slate-300">رمز عبور</label>
         <input
           id="password"
           v-model="password"
@@ -67,7 +63,7 @@
           name="password"
           autocomplete="current-password"
           dir="ltr"
-          class="w-full rounded-xl border border-slate-700 bg-slate-800 px-4 py-3 text-left text-slate-100 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/40"
+          class="w-full rounded-xl border border-slate-700 bg-slate-800 px-4 py-2.5 text-left text-slate-100 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/40"
           :aria-invalid="errors.password ? 'true' : 'false'"
           :aria-describedby="errors.password ? 'password-error' : undefined"
         />
@@ -82,12 +78,8 @@
       </div>
 
       <fieldset>
-        <legend class="mb-2 block text-sm text-slate-300">نقش</legend>
-        <div
-          class="grid grid-cols-2 gap-1 rounded-xl border border-slate-800 bg-slate-800/60 p-1"
-          role="radiogroup"
-          aria-label="نقش"
-        >
+        <legend class="mb-1.5 block text-sm text-slate-300">نقش</legend>
+        <div class="grid grid-cols-2 gap-2" role="radiogroup" aria-label="نقش">
           <button
             v-for="option in ROLE_OPTIONS"
             :key="option.value"
@@ -108,34 +100,34 @@
       </fieldset>
 
       <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-        <label class="flex items-center gap-2 whitespace-nowrap text-sm text-slate-300">
-          <input
-            id="remember"
-            v-model="rememberMe"
-            type="checkbox"
-            class="h-4 w-4 rounded border-slate-600 bg-slate-800 text-blue-600 focus:ring-2 focus:ring-blue-500/50"
-          />
-          مرا به خاطر بسپار
-        </label>
-
         <RouterLink
           to="/forgot-password"
           class="whitespace-nowrap text-sm text-blue-400 transition-colors hover:text-blue-300"
         >
           فراموشی رمز عبور؟
         </RouterLink>
+
+        <label class="flex items-center gap-2 whitespace-nowrap text-sm text-slate-300">
+          مرا به خاطر بسپار
+          <input
+            id="remember"
+            v-model="rememberMe"
+            type="checkbox"
+            class="h-4 w-4 rounded border-slate-600 bg-slate-800 text-blue-600 focus:ring-2 focus:ring-blue-500/50"
+          />
+        </label>
       </div>
 
       <button
         type="submit"
         :disabled="authStore.isLoading"
-        class="w-full rounded-xl bg-blue-600 px-4 py-3 font-semibold text-white transition-colors hover:bg-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/60 disabled:cursor-not-allowed disabled:opacity-60"
+        class="w-full rounded-xl bg-blue-600 px-4 py-2.5 font-semibold text-white transition-colors hover:bg-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/60 disabled:cursor-not-allowed disabled:opacity-60"
       >
         ورود
       </button>
     </form>
 
-    <p class="mt-8 text-center text-sm text-slate-400">
+    <p class="mt-6 text-center text-sm text-slate-400">
       <span>حساب کاربری ندارید؟</span>
       <RouterLink to="/register" class="ms-1 font-medium text-blue-400 hover:text-blue-300">
         ثبت‌نام
@@ -162,14 +154,16 @@ import { useAuthStore, type UserRole } from '@/stores/auth';
 type LoginMode = 'email' | 'mobile';
 type LoginRole = 'user' | 'mentor';
 
+// Right-to-left order, as in the design: «موبایل» sits at the right edge and
+// the selected «ایمیل» pill at the left. The default mode stays email.
 const LOGIN_MODES: ReadonlyArray<{ value: LoginMode; label: string }> = [
-  { value: 'email', label: 'ایمیل' },
   { value: 'mobile', label: 'موبایل' },
+  { value: 'email', label: 'ایمیل' },
 ];
 
 const ROLE_OPTIONS: ReadonlyArray<{ value: LoginRole; label: string }> = [
-  { value: 'user', label: 'کاربر' },
   { value: 'mentor', label: 'مربی' },
+  { value: 'user', label: 'کاربر' },
 ];
 
 const ROLE_MISMATCH_MESSAGE = 'نقش انتخاب شده با نقش واقعی حساب یکی نیست';

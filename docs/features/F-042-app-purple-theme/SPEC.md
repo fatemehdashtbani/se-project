@@ -32,13 +32,14 @@ artwork only in a side column instead of using it as the page itself.
    their markup, and the palette reaches their fields and links through
    `.auth-panel` rules.
 5. The login artwork (`/login-bg.webp`) fills its two-thirds column to the full
-   viewport height (`h-full w-full object-cover`); on phones it is pinned to the
-   viewport as the page background, so it fills the screen vertically there too
-   and the card sits over its lower part.
-6. Behind the login card the artwork's adjoining edge continues as a soft,
-   scaled and blurred copy of the same picture plus a gradient, so the image
-   appears to run under the panel instead of stopping at its edge. Phones get
-   the same treatment behind the card.
+   viewport height (`h-full w-full object-cover`); on phones it becomes a
+   full-width band across the top of the page (about a third of the viewport
+   height) instead of the page background.
+6. The login sheet is docked under the artwork band on phones, with its own
+   gradient panel surface and rounded top corners riding a few pixels over the
+   picture, so the artwork shows through the corners. At laptop width the same
+   surface becomes an inset, rounded card filling the left third. There is no
+   blurred copy of the artwork behind the sheet.
 
 ## Non-goals
 
@@ -55,24 +56,25 @@ artwork only in a side column instead of using it as the page itself.
   tokens must equal the admin panel's values, so the two areas stay in sync.
 - Night surfaces must be dark and light surfaces white/lavender.
 - The default theme stays `dark` (unchanged).
-- Content must stay readable over the artwork: the login card is translucent but
-  its text sits on the panel surface, and the picture has a dark gradient.
+- Content must stay readable over the artwork: the login sheet is an opaque
+  panel surface, so its text never sits directly on the picture.
 
 ## Acceptance criteria
 
 - `/login`, `/register`, `/forgot-password` and `/reset-password` are split two
   thirds artwork (right) / one third card (left) at laptop widths, with the
-  picture filling the full page height, the tagline over the artwork and a
-  blurred continuation of the picture behind the card.
-- On phones the picture still fills the viewport vertically and the card sits on
-  its lower part, with the same blurred backdrop behind it.
+  picture filling the full page height, the tagline over the artwork and the
+  login sheet as an inset rounded card in the left column.
+- On phones the picture is a top band of about a third of the viewport and the
+  login sheet is docked under it, full width, with its rounded top corners over
+  the picture.
 - `/dashboard` renders with the purple shell, white (light) / deep-purple (night)
   cards, violet primary buttons and lavender borders, in both themes.
 - Fields, links and the primary button on the auth pages follow the palette in
   both themes.
 - Unit tests fail if the app palette drifts from the admin palette, if a token is
   missing from either palette, if the night surfaces are not dark, if the
-  two-thirds/one-third split changes, or if the artwork or the blurred backdrop
-  behind the card disappears.
+  two-thirds/one-third split changes, or if the artwork or the docked login sheet
+  disappears.
 - The dashboard's existing behaviour tests (routines, templates, mentor links,
   bottom navigation) still pass unchanged.

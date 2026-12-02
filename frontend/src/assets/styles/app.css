@@ -75,14 +75,38 @@
   border-color: var(--panel-border-strong);
 }
 
-/* The auth card sits on the blurred artwork, so it lets the picture show
-   through instead of hiding it. */
-.app-card--glass {
-  border: 1px solid var(--panel-border-strong);
-  border-radius: 20px;
-  background-color: var(--panel-glass);
-  box-shadow: 0 24px 60px -30px rgba(15, 3, 40, 0.75);
-  backdrop-filter: blur(18px);
+/* The auth sheet (F-042) follows the reference layout: on phones it is
+   docked under the artwork banner and its rounded top edge rides over the
+   picture; at laptop width it becomes the inset card in the left column. */
+.auth-sheet {
+  margin-top: -1.5rem;
+  border-top: 1px solid var(--panel-border-strong);
+  border-radius: 26px 26px 0 0;
+  background-color: var(--panel-surface);
+}
+
+[data-theme='dark'] .auth-sheet {
+  background-image:
+    radial-gradient(120% 45% at 50% 0%, rgba(139, 92, 246, 0.16) 0%, rgba(139, 92, 246, 0) 65%),
+    linear-gradient(180deg, var(--panel-surface-2) 0%, var(--panel-surface) 42%, var(--panel-bg) 100%);
+}
+
+[data-theme='light'] .auth-sheet {
+  background-image: linear-gradient(
+    180deg,
+    #ffffff 0%,
+    var(--panel-surface) 40%,
+    var(--panel-bg) 100%
+  );
+}
+
+@media (min-width: 1024px) {
+  .auth-sheet {
+    margin-top: 0;
+    border: 1px solid var(--panel-border);
+    border-radius: 26px;
+    box-shadow: 0 30px 80px -50px rgba(0, 0, 0, 0.85);
+  }
 }
 
 .app-item {

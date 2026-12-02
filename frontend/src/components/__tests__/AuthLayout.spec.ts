@@ -19,19 +19,20 @@ describe('AuthLayout (F-042)', () => {
     expect(shell.attributes('style')).toContain('--panel-accent');
   });
 
-  it('splits the page into a two-thirds artwork side and a one-third form side', () => {
+  it('stacks the banner above the form on phones and splits the page on laptops', () => {
     const wrapper = mountLayout();
 
     const artwork = wrapper.get('[data-test="auth-artwork"]');
     const formColumn = wrapper.get('[data-test="auth-form-column"]');
 
+    expect(artwork.classes()).toEqual(expect.arrayContaining(['h-[29vh]', 'w-full']));
     expect(artwork.classes()).toEqual(expect.arrayContaining(['lg:w-2/3', 'lg:h-screen']));
-    expect(formColumn.classes()).toEqual(expect.arrayContaining(['lg:w-1/3']));
+    expect(formColumn.classes()).toEqual(expect.arrayContaining(['lg:w-1/3', 'lg:h-screen']));
     // The artwork comes first, so the right-to-left page puts it on the right.
     expect(wrapper.get('div').element.firstElementChild).toBe(artwork.element);
   });
 
-  it('shows the artwork at full page height on phones as well as laptops', () => {
+  it('crops the artwork to fill its band on phones and its column on laptops', () => {
     const wrapper = mountLayout();
 
     const artwork = wrapper.get('[data-test="auth-artwork"] img');
@@ -39,32 +40,17 @@ describe('AuthLayout (F-042)', () => {
     expect(artwork.attributes('src')).toBe('/login-bg.webp');
     expect(artwork.classes()).toEqual(expect.arrayContaining(['h-full', 'w-full']));
     expect(artwork.classes()).toContain('object-cover');
-    // Pinned to the viewport on phones, a full-height column at laptop width.
-    expect(wrapper.get('[data-test="auth-artwork"]').classes()).toContain('fixed');
-    expect(wrapper.get('[data-test="auth-artwork"]').classes()).toContain('inset-0');
   });
 
-  it('keeps a blurred copy of the artwork behind the login card', () => {
+  it('docks one login sheet under the banner and keeps the card on top', () => {
     const wrapper = mountLayout();
 
-    const backdrop = wrapper.get('[data-test="auth-backdrop"]');
-
-    expect(backdrop.attributes('aria-hidden')).toBe('true');
-    expect(backdrop.findAll('img')).toHaveLength(1);
-
-    const blurred = backdrop.get('img');
-    expect(blurred.attributes('src')).toBe('/login-bg.webp');
-    expect(blurred.classes()).toContain('blur-2xl');
-    expect(blurred.classes()).toContain('object-cover');
-    // Phones: only behind the lower part where the card sits; laptops: the
-    // whole form column.
-    expect(backdrop.classes()).toEqual(
-      expect.arrayContaining(['bottom-0', 'h-[64%]', 'lg:inset-0', 'lg:h-full']),
-    );
-
-    // The card is drawn above the blur.
     const card = wrapper.get('.auth-panel');
+
     expect(card.classes()).toContain('relative');
+    expect(card.classes()).toContain('auth-sheet');
+    // The artwork shows through the rounded top corners, not a blurred copy.
+    expect(wrapper.find('[data-test="auth-backdrop"]').exists()).toBe(false);
   });
 
   it('keeps the brand, the auth heading and the form on the card', () => {
