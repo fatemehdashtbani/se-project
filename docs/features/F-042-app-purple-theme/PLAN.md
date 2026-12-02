@@ -24,8 +24,9 @@ is presentation only, and the theme mechanism already exists (F-032/F-040).
      `app-shell` and the palette variables; the page splits into a two-thirds
      artwork column (first child, right in RTL) and a one-third form column;
      the artwork filling its top band (phones) / column height (laptops) with
-     `object-cover`; the login sheet docked under the band with its rounded top
-     corners over the picture and no blurred backdrop; brand, heading, tagline
+     `object-cover`; an artwork band pinned with `sticky` on phones plus a fixed
+     blurred copy behind the frosted sheet; the login sheet docked under the
+     band with its rounded top corners over the picture; brand, heading, tagline
      and slot are present; the title block is optional.
    - `frontend/src/views/__tests__/DashboardPage.spec.ts`: the shell and header
      use the panel theme (`app-shell` + palette variables, `app-header`).

@@ -41,8 +41,10 @@ artwork only in a side column instead of using it as the page itself.
 7. The login sheet is docked under the artwork band on phones, with its own
    gradient panel surface and rounded top corners riding a few pixels over the
    picture, so the artwork shows through the corners. At laptop width the same
-   surface becomes an inset, rounded card filling the left third. There is no
-   blurred copy of the artwork behind the sheet.
+   surface becomes an inset, rounded card filling the left third. On phones the
+   sheet is frosted glass over a fixed, blurred copy of the artwork behind it,
+   so the area under the card is a soft focus of the same picture while the
+   sharp banner stays pinned above; the laptop card stays opaque.
 
 ## Non-goals
 
@@ -72,6 +74,9 @@ artwork only in a side column instead of using it as the page itself.
   while the page scrolls, and the login sheet is docked under it, full width,
   with its rounded top corners over the picture; scrolling moves the sheet over
   the pinned picture instead of the picture off the screen.
+- On phones the area behind the login sheet shows a fixed, blurred copy of the
+  artwork seen through the translucent sheet, while the banner above stays
+  sharp; at laptop width the card is opaque.
 - `/dashboard` renders with the purple shell, white (light) / deep-purple (night)
   cards, violet primary buttons and lavender borders, in both themes.
 - Fields, links and the primary button on the auth pages follow the palette in
@@ -79,6 +84,7 @@ artwork only in a side column instead of using it as the page itself.
 - Unit tests fail if the app palette drifts from the admin palette, if a token is
   missing from either palette, if the night surfaces are not dark, if the
   two-thirds/one-third split changes, if the phone banner loses its sticky pin,
-  or if the artwork or the docked login sheet disappears.
+  if the blurred backdrop behind the phone sheet disappears, or if the artwork
+  or the docked login sheet disappears.
 - The dashboard's existing behaviour tests (routines, templates, mentor links,
   bottom navigation) still pass unchanged.

@@ -64,8 +64,21 @@ describe('AuthLayout (F-042)', () => {
 
     expect(card.classes()).toContain('relative');
     expect(card.classes()).toContain('auth-sheet');
-    // The artwork shows through the rounded top corners, not a blurred copy.
-    expect(wrapper.find('[data-test="auth-backdrop"]').exists()).toBe(false);
+  });
+
+  it('softens the artwork behind the phone sheet with a fixed blurred copy', () => {
+    const wrapper = mountLayout();
+
+    const blur = wrapper.get('[data-test="auth-blur"]');
+
+    // It is pinned to the viewport and sits under the sheet (which is glass on
+    // phones), above the shell but below the sharp sticky banner.
+    expect(blur.classes()).toEqual(
+      expect.arrayContaining(['fixed', 'inset-0', 'lg:hidden', 'pointer-events-none']),
+    );
+    expect(blur.attributes('aria-hidden')).toBe('true');
+    expect(blur.get('img').classes()).toEqual(expect.arrayContaining(['object-cover', 'blur-xl']));
+    expect(wrapper.get('[data-test="auth-artwork"]').classes()).toContain('z-[1]');
   });
 
   it('keeps the brand, the auth heading and the form on the card', () => {

@@ -109,6 +109,28 @@
   }
 }
 
+/* Phones: the sheet is frosted glass over the fixed, blurred copy of the
+   artwork behind it, so the area under the card is a soft focus of the same
+   picture. Laptops keep the opaque inset card. */
+@media (max-width: 1023px) {
+  .auth-sheet {
+    background-color: color-mix(in srgb, var(--panel-surface) 74%, transparent);
+    box-shadow: 0 -24px 48px -30px rgba(2, 6, 23, 0.6);
+    -webkit-backdrop-filter: blur(20px) saturate(130%);
+    backdrop-filter: blur(20px) saturate(130%);
+  }
+
+  /* Keep the violet glow of each theme's sheet without hiding the blur. */
+  [data-theme='dark'] .auth-sheet,
+  [data-theme='light'] .auth-sheet {
+    background-image: radial-gradient(
+      120% 45% at 50% 0%,
+      rgba(139, 92, 246, 0.16) 0%,
+      rgba(139, 92, 246, 0) 65%
+    );
+  }
+}
+
 .app-item {
   border: 1px solid var(--panel-border);
   border-radius: 12px;

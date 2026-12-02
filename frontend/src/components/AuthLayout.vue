@@ -10,7 +10,7 @@
          at full height. -->
     <div
       data-test="auth-artwork"
-      class="sticky top-0 z-0 w-full shrink-0 overflow-hidden lg:h-screen lg:w-2/3"
+      class="sticky top-0 z-[1] w-full shrink-0 overflow-hidden lg:h-screen lg:w-2/3"
     >
       <img
         src="/login-bg.webp"
@@ -22,6 +22,22 @@
       >
         عادت‌های کوچک، تغییرات بزرگ
       </p>
+    </div>
+
+    <!-- Phones only: a fixed, blurred copy of the artwork fills the page behind
+         the glass login sheet, so the area under the card is a soft focus of
+         the same picture while the sharp banner stays pinned above it. -->
+    <div
+      data-test="auth-blur"
+      aria-hidden="true"
+      class="pointer-events-none fixed inset-0 z-0 overflow-hidden lg:hidden"
+    >
+      <img
+        src="/login-bg.webp"
+        alt=""
+        class="h-full w-full scale-110 object-cover blur-xl"
+      />
+      <div class="absolute inset-0 bg-slate-950/35"></div>
     </div>
 
     <!-- Docked under the banner on phones; the left third of the page on
