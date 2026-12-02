@@ -1,5 +1,5 @@
 {
-  "name": "routine-manager",
+  "name": "routine-yar",
   "private": true,
   "version": "0.1.0",
   "type": "module",
@@ -17,8 +17,10 @@
     "test:unit": "vitest run --config frontend/vite.config.ts"
   },
   "dependencies": {
+    "@element-plus/icons-vue": "^2.3.2",
     "bcryptjs": "^2.4.3",
     "cookie-parser": "^1.4.7",
+    "element-plus": "^2.14.9",
     "express": "^4.21.2",
     "pinia": "^2.1.7",
     "vue": "^3.4.0",

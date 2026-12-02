@@ -48,12 +48,13 @@ body {
 }
 
 /* `text-white` is a foreground colour on dark surfaces but a background-safe
-   colour on the blue buttons, hence the two rules below. */
+   colour on solid action buttons, hence the two rules below. */
 [data-theme='light'] .text-white {
   color: #0f172a;
 }
 
-[data-theme='light'] .bg-blue-600 {
+[data-theme='light'] :is(.bg-blue-600, .bg-violet-600, .bg-emerald-600, .bg-indigo-600, .bg-rose-600),
+[data-theme='light'] :is(.bg-blue-600, .bg-violet-600, .bg-emerald-600, .bg-indigo-600, .bg-rose-600) .text-white {
   color: #ffffff;
 }
 
@@ -83,4 +84,10 @@ body {
 
 [data-theme='light'] .text-emerald-200 {
   color: #047857;
+}
+
+/* Violet accents are chosen for the dark surfaces; at night (the default
+   palette) they need the lighter shade to stay readable. */
+[data-theme='dark'] .text-violet-700 {
+  color: #ddd6fe;
 }

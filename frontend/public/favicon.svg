@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="ry-bg" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#312E81" />
+      <stop offset="52%" stop-color="#2563EB" />
+      <stop offset="100%" stop-color="#0D9488" />
+    </linearGradient>
+    <radialGradient id="ry-glow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(46 16) rotate(135) scale(34)">
+      <stop offset="0%" stop-color="#5EEAD4" stop-opacity="0.45" />
+      <stop offset="100%" stop-color="#5EEAD4" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="ry-sun" x1="42" y1="12" x2="52" y2="24" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FDE68A" />
+      <stop offset="100%" stop-color="#F59E0B" />
+    </linearGradient>
+    <linearGradient id="ry-arc" x1="16" y1="16" x2="48" y2="50" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#A5F3FC" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.72" />
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#ry-bg)" />
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#ry-glow)" />
+  <rect x="3" y="3" width="58" height="58" rx="15" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="1.5" />
+  <path
+    d="M46.5 31.5C46.5 40.0604 39.5604 47 31 47C22.4396 47 15.5 40.0604 15.5 31.5C15.5 22.9396 22.4396 16 31 16C34.25 16 37.27 17 39.76 18.72"
+    stroke="url(#ry-arc)"
+    stroke-width="3.6"
+    stroke-linecap="round"
+  />
+  <path
+    d="M24 31.8L29.2 37L43.5 22.5"
+    stroke="#FFFFFF"
+    stroke-width="4.4"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <circle cx="47.5" cy="16.5" r="4.2" fill="url(#ry-sun)" />
+  <circle cx="47.5" cy="16.5" r="6.4" stroke="#FDE68A" stroke-opacity="0.35" stroke-width="1.2" />
+</svg>

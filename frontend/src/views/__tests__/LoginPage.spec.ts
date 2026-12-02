@@ -366,7 +366,7 @@ describe('LoginPage (F-002, F-026)', () => {
     expect(pushMock).not.toHaveBeenCalled();
   });
 
-  it('redirects to the mentor workspace when the mentor role is selected', async () => {
+  it('sends a mentor to the dashboard when the mentor role is selected', async () => {
     authStore.user = {
       id: 'mentor-id',
       email: VALID_EMAIL,
@@ -380,6 +380,25 @@ describe('LoginPage (F-002, F-026)', () => {
     await submit(wrapper);
     await flushPromises();
 
-    expect(pushMock).toHaveBeenCalledWith('/mentor');
+    // The server role decides the destination; the mentor workspace is reached
+    // from the dashboard link (F-038).
+    expect(pushMock).toHaveBeenCalledWith('/dashboard');
+  });
+
+  it('never sends a non-admin to the admin panel', async () => {
+    authStore.user = {
+      id: 'mentor-id',
+      email: VALID_EMAIL,
+      role: 'mentor',
+      timezone: 'UTC',
+    };
+    const wrapper = mountPage();
+
+    await roleOption(wrapper, 'مربی')?.trigger('click');
+    await fillForm(wrapper, VALID_EMAIL, VALID_PASSWORD);
+    await submit(wrapper);
+    await flushPromises();
+
+    expect(pushMock).not.toHaveBeenCalledWith('/admin');
   });
 });

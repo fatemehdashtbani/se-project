@@ -51,7 +51,7 @@ async function startServer(): Promise<void> {
   }
 
   app.listen(PORT, HOST, () => {
-    console.log(`Routine Manager listening on http://${HOST}:${PORT}`);
+    console.log(`Routine Yar listening on http://${HOST}:${PORT}`);
   });
 }
 

@@ -3,17 +3,22 @@ import { hashPassword, type UserRole } from './security.js';
 
 export type ProgramCategory = 'study' | 'sport' | 'life' | 'other';
 export type ApplicationStatus = 'pending' | 'approved' | 'rejected';
+export type LogLevel = 'error' | 'warning' | 'info' | 'audit';
+export type PlanCode = 'free' | 'pro';
 
 export interface UserRecord {
   id: string;
   email: string;
   password_hash: string;
   role: UserRole;
+  plan_code: PlanCode;
   timezone: string;
   username: string | null;
   first_name: string | null;
   last_name: string | null;
   phone_number: string | null;
+  is_active: boolean;
+  is_banned: boolean;
   created_at: string;
 }
 
@@ -43,6 +48,27 @@ export interface RoutineRecord {
   is_active: boolean;
   deleted_at: string | null;
   created_at: string;
+  updated_at: string;
+}
+
+export interface RoutineCheckInRecord {
+  id: string;
+  routine_id: string;
+  user_id: string;
+  local_date: string;
+  timezone: string;
+  created_at: string;
+}
+
+export interface SubscriptionPlanRecord {
+  id: string;
+  code: PlanCode;
+  name: string;
+  description: string;
+  price_monthly_toman: number;
+  max_routines: number | null;
+  mentor_access: boolean;
+  is_active: boolean;
   updated_at: string;
 }
 
@@ -120,11 +146,60 @@ export interface MentorApplicationRecord {
   reviewed_by: string | null;
 }
 
+export interface HabitCategoryRecord {
+  id: string;
+  name: string;
+  description: string | null;
+  color: string;
+  created_at: string;
+}
+
+export interface RoutineTemplateRecord {
+  id: string;
+  title: string;
+  description: string | null;
+  category: string | null;
+  duration_days: number | null;
+  is_published: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface TemplateAdoptionRecord {
+  id: string;
+  user_id: string;
+  template_id: string | null;
+  template_title: string;
+  routine_id: string | null;
+  created_at: string;
+}
+
+export interface BroadcastRecord {
+  id: string;
+  title: string;
+  body: string;
+  audience: string;
+  created_at: string;
+}
+
+export interface SystemLogRecord {
+  id: string;
+  level: LogLevel;
+  event: string;
+  message: string;
+  actor_id: string | null;
+  status_code: number | null;
+  method: string | null;
+  path: string | null;
+  created_at: string;
+}
+
 class InMemoryStore {
   readonly users = new Map<string, UserRecord>();
   readonly refreshTokens = new Map<string, RefreshTokenRecord>();
   readonly passwordResetTokens = new Map<string, PasswordResetTokenRecord>();
   readonly routines = new Map<string, RoutineRecord>();
+  readonly routineCheckIns: RoutineCheckInRecord[] = [];
   readonly checklistItems = new Map<string, ChecklistItemRecord>();
   readonly notes = new Map<string, NoteRecord>();
   readonly calendarEvents = new Map<string, CalendarEventRecord>();
@@ -133,13 +208,22 @@ class InMemoryStore {
   readonly mentorMessages: MentorMessageRecord[] = [];
   readonly mentorPrograms = new Map<string, MentorProgramRecord>();
   readonly mentorApplications = new Map<string, MentorApplicationRecord>();
+  readonly habitCategories = new Map<string, HabitCategoryRecord>();
+  readonly routineTemplates = new Map<string, RoutineTemplateRecord>();
+  readonly templateAdoptions: TemplateAdoptionRecord[] = [];
+  readonly broadcasts = new Map<string, BroadcastRecord>();
+  readonly plans = new Map<PlanCode, SubscriptionPlanRecord>();
+  readonly systemLogs: SystemLogRecord[] = [];
 
   constructor() {
     this.seed();
   }
 
   private seed(): void {
-    const now = new Date().toISOString();
+    const nowMs = Date.now();
+    const now = new Date(nowMs).toISOString();
+    const yesterday = new Date(nowMs - 24 * 60 * 60 * 1000).toISOString();
+    const twoDaysAgo = new Date(nowMs - 2 * 24 * 60 * 60 * 1000).toISOString();
     const defaultHash = hashPassword('secret123');
 
     const userId = crypto.randomUUID();
@@ -152,12 +236,15 @@ class InMemoryStore {
       email: 'user@example.com',
       password_hash: defaultHash,
       role: 'user',
+      plan_code: 'free',
       timezone: 'Asia/Tehran',
       username: 'sara_ahmadi',
       first_name: 'سارا',
       last_name: 'احمدی',
       phone_number: '09121234567',
-      created_at: now,
+      is_active: true,
+      is_banned: false,
+      created_at: twoDaysAgo,
     });
 
     this.users.set(mentor1Id, {
@@ -165,12 +252,15 @@ class InMemoryStore {
       email: 'mentor@example.com',
       password_hash: defaultHash,
       role: 'mentor',
+      plan_code: 'pro',
       timezone: 'Asia/Tehran',
       username: 'maryam_karimi',
       first_name: 'مریم',
       last_name: 'کریمی',
       phone_number: '09120000001',
-      created_at: now,
+      is_active: true,
+      is_banned: false,
+      created_at: twoDaysAgo,
     });
     this.mentorProfiles.set(mentor1Id, {
       user_id: mentor1Id,
@@ -183,12 +273,15 @@ class InMemoryStore {
       email: 'mentor2@example.com',
       password_hash: defaultHash,
       role: 'mentor',
+      plan_code: 'pro',
       timezone: 'Asia/Tehran',
       username: 'ali_rezaei',
       first_name: 'علی',
       last_name: 'رضایی',
       phone_number: '09120000002',
-      created_at: now,
+      is_active: true,
+      is_banned: false,
+      created_at: yesterday,
     });
     this.mentorProfiles.set(mentor2Id, {
       user_id: mentor2Id,
@@ -201,13 +294,91 @@ class InMemoryStore {
       email: 'admin@example.com',
       password_hash: defaultHash,
       role: 'admin',
+      plan_code: 'pro',
       timezone: 'Asia/Tehran',
       username: 'admin',
       first_name: 'مدیر',
       last_name: 'سامانه',
       phone_number: '09120000009',
-      created_at: now,
+      is_active: true,
+      is_banned: false,
+      created_at: twoDaysAgo,
     });
+
+    const userAdminId = crypto.randomUUID();
+    this.users.set(userAdminId, {
+      id: userAdminId,
+      email: 'naemgirl85@gmail.com',
+      password_hash: hashPassword('12345678'),
+      role: 'admin',
+      plan_code: 'pro',
+      timezone: 'Asia/Tehran',
+      username: 'naemgirl85',
+      first_name: 'مدیر',
+      last_name: 'اصلی',
+      phone_number: '09120000010',
+      is_active: true,
+      is_banned: false,
+      created_at: twoDaysAgo,
+    });
+
+    const applicantId = crypto.randomUUID();
+    this.users.set(applicantId, {
+      id: applicantId,
+      email: 'applicant@example.com',
+      password_hash: defaultHash,
+      role: 'user',
+      plan_code: 'free',
+      timezone: 'Asia/Tehran',
+      username: 'nila_moradi',
+      first_name: 'نیلا',
+      last_name: 'مرادی',
+      phone_number: '09120000011',
+      is_active: true,
+      is_banned: false,
+      created_at: yesterday,
+    });
+
+    const pendingAppId = crypto.randomUUID();
+    this.mentorApplications.set(pendingAppId, {
+      id: pendingAppId,
+      user_id: applicantId,
+      expertise: 'مدیریت زمان و برنامه‌ریزی روزانه',
+      bio: '۴ سال سابقه مشاوره برنامه‌ریزی فردی و طراحی عادت‌های پایدار برای دانشجویان.',
+      documents: 'گواهینامه مربیگری بهره‌وری فردی',
+      status: 'pending',
+      created_at: yesterday,
+      updated_at: yesterday,
+      reviewed_at: null,
+      reviewed_by: null,
+    });
+
+    this.mentorGrants.push({
+      id: crypto.randomUUID(),
+      user_id: userId,
+      mentor_id: mentor1Id,
+      granted_at: yesterday,
+      revoked_at: null,
+    });
+
+    this.mentorMessages.push(
+      {
+        id: crypto.randomUUID(),
+        user_id: userId,
+        mentor_id: mentor1Id,
+        sender_id: userId,
+        body: 'سلام خانم کریمی، برای روتین مطالعه صبحگاهی روزی ۳۰ دقیقه زمان گذاشتم.',
+        created_at: yesterday,
+      },
+      {
+        id: crypto.randomUUID(),
+        user_id: userId,
+        mentor_id: mentor1Id,
+        sender_id: mentor1Id,
+        body: 'عالیه سارا جان! همین ساعت ثابت صبح را تا پایان هفته حفظ کن و بازخوردت رو بفرست.',
+        created_at: now,
+      },
+    );
 
     const r1 = crypto.randomUUID();
     this.routines.set(r1, {
@@ -217,8 +388,8 @@ class InMemoryStore {
       description: '۳۰ دقیقه مرور یادداشت‌ها و مطالعه کتاب تخصصی',
       is_active: true,
       deleted_at: null,
-      created_at: now,
-      updated_at: now,
+      created_at: yesterday,
+      updated_at: yesterday,
     });
 
     const r2 = crypto.randomUUID();
@@ -233,13 +404,56 @@ class InMemoryStore {
       updated_at: now,
     });
 
+    const tehranDate = (offsetDays: number) =>
+      new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Tehran',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+      }).format(new Date(nowMs - offsetDays * 24 * 60 * 60 * 1000));
+
+    this.routineCheckIns.push(
+      {
+        id: crypto.randomUUID(),
+        routine_id: r1,
+        user_id: userId,
+        local_date: tehranDate(2),
+        timezone: 'Asia/Tehran',
+        created_at: twoDaysAgo,
+      },
+      {
+        id: crypto.randomUUID(),
+        routine_id: r1,
+        user_id: userId,
+        local_date: tehranDate(1),
+        timezone: 'Asia/Tehran',
+        created_at: yesterday,
+      },
+      {
+        id: crypto.randomUUID(),
+        routine_id: r1,
+        user_id: userId,
+        local_date: tehranDate(0),
+        timezone: 'Asia/Tehran',
+        created_at: now,
+      },
+      {
+        id: crypto.randomUUID(),
+        routine_id: r2,
+        user_id: userId,
+        local_date: tehranDate(1),
+        timezone: 'Asia/Tehran',
+        created_at: yesterday,
+      },
+    );
+
     const c1 = crypto.randomUUID();
     this.checklistItems.set(c1, {
       id: c1,
       user_id: userId,
       title: 'مرور برنامه هفتگی',
       is_done: true,
-      created_at: now,
+      created_at: yesterday,
       updated_at: now,
     });
     const c2 = crypto.randomUUID();
@@ -272,6 +486,122 @@ class InMemoryStore {
       event_time: '18:00:00',
       created_at: now,
     });
+
+    const catStudyId = crypto.randomUUID();
+    const catSportId = crypto.randomUUID();
+    const catMindId = crypto.randomUUID();
+    this.habitCategories.set(catStudyId, {
+      id: catStudyId,
+      name: 'مطالعه و آموزش',
+      description: 'عادت‌های یادگیری، مطالعه روزانه و مرور جزوه',
+      color: '#7c3aed',
+      created_at: twoDaysAgo,
+    });
+    this.habitCategories.set(catSportId, {
+      id: catSportId,
+      name: 'ورزش و تندرستی',
+      description: 'تحرک روزانه، پیاده‌روی و نوشیدن آب کافی',
+      color: '#10b981',
+      created_at: twoDaysAgo,
+    });
+    this.habitCategories.set(catMindId, {
+      id: catMindId,
+      name: 'آرامش و خواب',
+      description: 'بهداشت خواب، مدیتیشن و کاهش زمان صفحه نمایش',
+      color: '#3b82f6',
+      created_at: yesterday,
+    });
+
+    const tpl1Id = crypto.randomUUID();
+    const tpl2Id = crypto.randomUUID();
+    const tpl3Id = crypto.randomUUID();
+    this.routineTemplates.set(tpl1Id, {
+      id: tpl1Id,
+      title: 'چالش ۲۱ روزه مطالعه متمرکز',
+      description: 'هر روز ۴۵ دقیقه مطالعه عمیق بدون اعلان‌های گوشی در بازه صبح.',
+      category: 'مطالعه و آموزش',
+      duration_days: 21,
+      is_published: true,
+      created_at: twoDaysAgo,
+      updated_at: twoDaysAgo,
+    });
+    this.routineTemplates.set(tpl2Id, {
+      id: tpl2Id,
+      title: 'برنامه پیاده‌روی و تحرک ۳۰ روزه',
+      description: 'حداقل ۲۰ دقیقه پیاده‌روی سریع و ۵ دقیقه حرکات کششی.',
+      category: 'ورزش و تندرستی',
+      duration_days: 30,
+      is_published: true,
+      created_at: yesterday,
+      updated_at: yesterday,
+    });
+    this.routineTemplates.set(tpl3Id, {
+      id: tpl3Id,
+      title: 'روتین خاموشی شبانه (پیش‌نویس)',
+      description: 'قطع موبایل ۳۰ دقیقه پیش از خواب و نوشتن ۳ نکته روز.',
+      category: 'آرامش و خواب',
+      duration_days: 14,
+      is_published: false,
+      created_at: now,
+      updated_at: now,
+    });
+
+    this.plans.set('free', {
+      id: crypto.randomUUID(),
+      code: 'free',
+      name: 'پلن رایگان',
+      description: 'مناسب برای شروع عادت‌سازی روزانه و استفاده از ابزارهای شخصی.',
+      price_monthly_toman: 0,
+      max_routines: 5,
+      mentor_access: true,
+      is_active: true,
+      updated_at: twoDaysAgo,
+    });
+    this.plans.set('pro', {
+      id: crypto.randomUUID(),
+      code: 'pro',
+      name: 'پلن حرفه‌ای (پرو)',
+      description: 'روتین‌های نامحدود، همراهی کامل منتور و گزارش‌های پیشرفته.',
+      price_monthly_toman: 149000,
+      max_routines: null,
+      mentor_access: true,
+      is_active: true,
+      updated_at: twoDaysAgo,
+    });
+
+    const b1Id = crypto.randomUUID();
+    this.broadcasts.set(b1Id, {
+      id: b1Id,
+      title: 'به روتین یار خوش آمدید',
+      body: 'قالب‌های جدید مطالعه و تندرستی همراه با ثبت تیک روزانه و زنجیره عادت در داشبورد شما فعال شدند.',
+      audience: 'all',
+      created_at: yesterday,
+    });
+
+    this.systemLogs.push(
+      {
+        id: crypto.randomUUID(),
+        level: 'info',
+        event: 'system.started',
+        message: 'سرویس روتین‌یار با داده‌های اولیه راه‌اندازی شد.',
+        actor_id: null,
+        status_code: null,
+        method: null,
+        path: null,
+        created_at: twoDaysAgo,
+      },
+      {
+        id: crypto.randomUUID(),
+        level: 'audit',
+        event: 'template.created',
+        message: 'مدیر سامانه قالب «چالش ۲۱ روزه مطالعه متمرکز» را منتشر کرد.',
+        actor_id: userAdminId,
+        status_code: 201,
+        method: 'POST',
+        path: '/api/v1/admin/templates',
+        created_at: yesterday,
+      },
+    );
   }
 }
 

@@ -1,5 +1,5 @@
 <template>
-  <div dir="rtl" class="min-h-screen bg-slate-900 px-4 py-12 pb-24 text-slate-100">
+  <div dir="rtl" class="min-h-screen bg-slate-900 px-4 pt-16 pb-24 sm:py-12 sm:pb-24 text-slate-100">
     <div
       class="mx-auto w-full max-w-2xl rounded-2xl border border-slate-800 bg-slate-800/60 p-6 shadow-xl sm:p-8 lg:max-w-3xl"
     >
@@ -192,6 +192,38 @@
           </button>
         </form>
       </div>
+      <div
+        v-if="systemStore.planOverview?.current_plan"
+        class="mt-6 rounded-xl border border-slate-700 bg-slate-900/60 p-4"
+      >
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p class="text-xs text-slate-400">اشتراک فعال در روتین یار</p>
+            <p class="mt-0.5 text-sm font-bold text-white">
+              {{ systemStore.planOverview.current_plan.name }}
+            </p>
+          </div>
+          <span class="text-xs text-blue-300 tabular-nums">
+            {{
+              systemStore.planOverview.current_plan.max_routines === null
+                ? 'سقف روتین: نامحدود'
+                : `${toPersianDigits(systemStore.planOverview.active_routines_count)} از ${toPersianDigits(systemStore.planOverview.current_plan.max_routines)} روتین`
+            }}
+          </span>
+        </div>
+        <p class="mt-1.5 text-xs text-slate-400">
+          {{ systemStore.planOverview.current_plan.description }}
+        </p>
+      </div>
+
+      <div v-if="authStore.user?.role === 'admin' || authStore.user?.role === 'mentor'" class="mt-4">
+        <RouterLink
+          :to="authStore.user.role === 'admin' ? '/admin' : '/mentor'"
+          class="block w-full rounded-xl border border-violet-500/50 bg-violet-500/10 px-4 py-2.5 text-center text-sm font-semibold text-violet-200 transition-colors hover:bg-violet-500/20"
+        >
+          {{ authStore.user.role === 'admin' ? 'ورود به پنل مدیریت' : 'ورود به میز کار مربی' }}
+        </RouterLink>
+      </div>
     </div>
 
     <BottomNav />
@@ -199,11 +231,13 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import BottomNav from '@/components/BottomNav.vue';
 import { ApiError } from '@/shared/api/client';
 import { getPersianError } from '@/shared/utils/errors';
+import { toPersianDigits } from '@/shared/utils/format';
 import { useAuthStore } from '@/stores/auth';
+import { useSystemStore } from '@/stores/system';
 
 const PROFILE_SUCCESS_MESSAGE = 'اطلاعات با موفقیت ذخیره شد';
 const TIMEZONE_SUCCESS_MESSAGE = 'منطقه زمانی با موفقیت ذخیره شد';
@@ -239,6 +273,11 @@ const TIMEZONES = [
 ] as const;
 
 const authStore = useAuthStore();
+const systemStore = useSystemStore();
+
+onMounted(() => {
+  void systemStore.fetchPlanOverview().catch(() => {});
+});
 
 const firstName = ref(authStore.user?.first_name ?? '');
 const lastName = ref(authStore.user?.last_name ?? '');

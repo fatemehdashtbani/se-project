@@ -72,6 +72,19 @@ describe('useAuthStore (F-023)', () => {
     );
   });
 
+  it('login() keeps the server-owned role in the store for the router guard', async () => {
+    fetchMock
+      .mockResolvedValueOnce(jsonResponse(200, { message: 'Logged in successfully' }))
+      .mockResolvedValueOnce(jsonResponse(200, { ...USER, role: 'admin' }));
+
+    const store = useAuthStore();
+    await store.login(USER.email, 'secret123');
+
+    // The role comes from /auth/me, never from the form, and must stay in the
+    // store so beforeEach can gate /admin (F-038).
+    expect(store.user?.role).toBe('admin');
+  });
+
   it('login() accepts a phone number as the identifier', async () => {
     fetchMock
       .mockResolvedValueOnce(jsonResponse(200, { message: 'Logged in successfully' }))

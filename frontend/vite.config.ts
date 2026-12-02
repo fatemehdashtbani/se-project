@@ -1,7 +1,6 @@
 import { defineConfig } from 'vite';
 import vue from '@vitejs/plugin-vue';
 import { fileURLToPath, URL } from 'node:url';
-import { configDefaults } from 'vitest/config';
 
 export default defineConfig({
   root: fileURLToPath(new URL('.', import.meta.url)),
@@ -17,7 +16,6 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     globals: true,
-    // Playwright specs live in e2e/ and must never be collected by Vitest.
-    exclude: [...configDefaults.exclude, 'e2e/**'],
+    setupFiles: [fileURLToPath(new URL('./src/test/setup.ts', import.meta.url))],
   },
 });

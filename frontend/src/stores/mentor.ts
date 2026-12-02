@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia';
 import { apiRequest } from '@/shared/api/client';
+import type { Routine } from '@/stores/routine';
 
 export type ProgramCategory = 'study' | 'sport' | 'life' | 'other';
 
@@ -89,6 +90,7 @@ export const useMentorStore = defineStore('mentor', {
     messages: [] as MentorMessage[],
     programs: [] as MentorProgram[],
     clients: [] as MentorClient[],
+    clientRoutines: [] as Routine[],
     isLoading: false,
   }),
 
@@ -249,6 +251,18 @@ export const useMentorStore = defineStore('mentor', {
         this.clients = response.items;
       } finally {
         this.isLoading = false;
+      }
+    },
+
+    async fetchClientRoutines(clientId: string): Promise<void> {
+      try {
+        const response = await apiRequest<{ items: Routine[]; total: number }>(
+          `/api/v1/mentors/clients/${encodeURIComponent(clientId)}/routines`,
+          { method: 'GET' },
+        );
+        this.clientRoutines = response.items;
+      } catch {
+        this.clientRoutines = [];
       }
     },
 

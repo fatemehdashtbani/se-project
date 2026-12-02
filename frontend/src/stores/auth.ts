@@ -7,6 +7,7 @@ export interface User {
   id: string;
   email: string;
   role: UserRole;
+  plan_code?: 'free' | 'pro';
   timezone: string;
   username: string | null;
   first_name: string | null;
