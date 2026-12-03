@@ -7,6 +7,9 @@ export interface Routine {
   title: string;
   description: string | null;
   is_active: boolean;
+  checked_in_today?: boolean;
+  streak?: number;
+  total_checkins?: number;
   created_at: string;
   updated_at: string;
 }
@@ -69,6 +72,24 @@ export const useRoutineStore = defineStore('routine', {
       } finally {
         this.isLoading = false;
       }
+    },
+
+    /** Record today's check-in for a routine in the user's stored timezone. */
+    async checkInRoutine(id: string): Promise<Routine> {
+      const updated = await apiRequest<Routine>(`/api/v1/routines/${id}/check-in`, {
+        method: 'POST',
+      });
+      this.routines = this.routines.map((item) => (item.id === id ? updated : item));
+      return updated;
+    },
+
+    /** Undo today's check-in for a routine in the user's stored timezone. */
+    async uncheckInRoutine(id: string): Promise<Routine> {
+      const updated = await apiRequest<Routine>(`/api/v1/routines/${id}/check-in`, {
+        method: 'DELETE',
+      });
+      this.routines = this.routines.map((item) => (item.id === id ? updated : item));
+      return updated;
     },
 
     /** Remove a routine from the list after the server accepted the delete. */

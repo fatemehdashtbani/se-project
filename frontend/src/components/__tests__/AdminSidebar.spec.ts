@@ -50,14 +50,16 @@ describe('AdminSidebar (F-030, F-037)', () => {
     authStore.user = { ...ADMIN };
   });
 
-  it('renders an RTL purple sidebar for the admin panel', () => {
+  it('renders a sticky RTL purple sidebar for the admin panel', () => {
     const wrapper = mountSidebar();
 
     const aside = wrapper.get('aside');
     expect(aside.attributes('dir')).toBe('rtl');
     expect(aside.classes()).toContain('admin-sidebar');
     expect(aside.classes()).toContain('h-screen');
-    expect(wrapper.text()).toContain('روتین کده');
+    expect(aside.classes()).toContain('lg:sticky');
+    expect(aside.classes()).toContain('lg:top-0');
+    expect(wrapper.text()).toContain('روتین یار');
     expect(wrapper.text()).toContain('پنل مدیریت');
   });
 
@@ -73,6 +75,7 @@ describe('AdminSidebar (F-030, F-037)', () => {
       'کاربران',
       'منتورها و منتورشیپ',
       'محتوا و روتین‌ها',
+      'پلن‌ها و اشتراک‌ها',
       'سیستم و لاگ‌ها',
       'بازگشت به روتین‌ها',
       'پروفایل',

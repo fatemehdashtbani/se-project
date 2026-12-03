@@ -31,6 +31,7 @@
 
       <RouterLink
         to="/checklist"
+        active-class="text-blue-400 font-semibold"
         class="flex flex-col items-center gap-1 rounded-lg px-1.5 py-1 text-slate-400 transition-colors hover:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/60"
       >
         <ChecklistIcon class="h-6 w-6" />
@@ -39,6 +40,7 @@
 
       <RouterLink
         to="/calendar"
+        active-class="text-blue-400 font-semibold"
         class="flex flex-col items-center gap-1 rounded-lg px-1.5 py-1 text-slate-400 transition-colors hover:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/60"
       >
         <CalendarIcon class="h-6 w-6" />
@@ -47,6 +49,7 @@
 
       <RouterLink
         to="/notes"
+        active-class="text-blue-400 font-semibold"
         class="flex flex-col items-center gap-1 rounded-lg px-1.5 py-1 text-slate-400 transition-colors hover:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/60"
       >
         <NoteIcon class="h-6 w-6" />
@@ -55,6 +58,7 @@
 
       <RouterLink
         to="/profile"
+        active-class="text-blue-400 font-semibold"
         class="flex flex-col items-center gap-1 rounded-lg px-1.5 py-1 text-slate-400 transition-colors hover:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/60"
       >
         <ProfileIcon class="h-6 w-6" />

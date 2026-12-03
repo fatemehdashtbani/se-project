@@ -41,6 +41,13 @@ vi.mock('@/stores/auth', () => ({
   useAuthStore: () => authStore,
 }));
 
+vi.mock('@/stores/system', () => ({
+  useSystemStore: () => ({
+    planOverview: null,
+    fetchPlanOverview: vi.fn().mockResolvedValue(undefined),
+  }),
+}));
+
 vi.mock('vue-router', () => ({
   useRouter: () => ({ push: pushMock }),
 }));

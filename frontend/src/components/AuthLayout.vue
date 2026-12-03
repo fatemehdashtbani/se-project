@@ -11,10 +11,10 @@
         class="block w-full lg:absolute lg:inset-0 lg:h-full lg:object-cover"
       />
       <div
-        class="absolute inset-0 bg-gradient-to-t from-slate-900 via-slate-900/10 to-transparent lg:from-slate-900/80 lg:via-slate-900/20"
+        class="absolute inset-0 bg-gradient-to-t from-slate-900 via-slate-900/15 to-transparent lg:from-slate-900/85 lg:via-slate-900/25"
       />
       <p
-        class="absolute inset-x-0 top-6 p-4 text-center text-sm font-medium text-white/90 [text-shadow:0_2px_10px_rgba(2,6,23,0.85)] lg:bottom-0 lg:top-auto lg:p-10 lg:text-right"
+        class="absolute inset-x-0 top-6 p-4 text-center text-sm font-medium text-white/95 [text-shadow:0_2px_10px_rgba(2,6,23,0.85)] lg:bottom-0 lg:top-auto lg:p-10 lg:text-right lg:text-base"
       >
         عادت‌های کوچک، تغییرات بزرگ
       </p>
@@ -27,7 +27,10 @@
         class="w-full max-w-md rounded-3xl border border-slate-700/60 bg-slate-900/95 px-5 pb-8 pt-7 shadow-2xl backdrop-blur sm:px-7 lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none lg:backdrop-blur-none"
       >
         <header class="mb-8 text-center">
-          <p class="text-3xl font-extrabold tracking-tight text-white">روتین کده</p>
+          <div class="flex justify-center">
+            <BrandLogo size="lg" :show-wordmark="false" />
+          </div>
+          <p class="mt-3 text-3xl font-extrabold tracking-tight text-white">روتین یار</p>
           <p class="mt-2 text-sm text-slate-400">همیار روزانه‌ی عادت‌ها و روتین‌ها</p>
         </header>
 
@@ -43,6 +46,8 @@
 </template>
 
 <script setup lang="ts">
+import BrandLogo from '@/components/BrandLogo.vue';
+
 defineProps<{
   title?: string;
   subtitle?: string;

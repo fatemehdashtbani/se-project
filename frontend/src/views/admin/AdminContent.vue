@@ -7,6 +7,7 @@
           قالب‌های آماده روتین و دسته‌بندی عادت‌ها را مدیریت کنید.
         </p>
       </div>
+
       <el-button type="primary" @click="openTemplateDialog()">
         <el-icon class="ml-1"><Plus /></el-icon>
         قالب جدید
@@ -24,62 +25,94 @@
     <el-card class="admin-card" shadow="never">
       <el-tabs v-model="activeTab">
         <el-tab-pane label="قالب‌های آماده" name="templates">
-          <el-table
-            v-loading="adminStore.isLoading"
-            :data="adminStore.templates"
-            row-key="id"
-          >
-            <el-table-column label="عنوان" min-width="200">
-              <template #default="{ row }">
-                <p class="font-bold text-violet-900">{{ row.title }}</p>
-                <p class="mt-1 line-clamp-2 text-xs admin-muted">
-                  {{ row.description || '—' }}
-                </p>
+          <div class="mb-4 flex flex-wrap items-center gap-3">
+            <el-input
+              v-model="templateSearch"
+              placeholder="جستجو در عنوان قالب..."
+              clearable
+              class="w-full sm:max-w-xs"
+            />
+            <el-select
+              v-model="templateCategoryFilter"
+              placeholder="همه دسته‌بندی‌ها"
+              clearable
+              class="w-full sm:w-44"
+            >
+              <el-option
+                v-for="cat in adminStore.categories"
+                :key="cat.id"
+                :label="cat.name"
+                :value="cat.name"
+              />
+            </el-select>
+          </div>
+
+          <div class="overflow-x-auto">
+            <el-table
+              v-loading="adminStore.isLoading"
+              :data="filteredTemplates"
+              row-key="id"
+            >
+              <el-table-column label="عنوان" min-width="200">
+                <template #default="{ row }">
+                  <p class="font-bold text-violet-900">{{ row.title }}</p>
+                  <p class="mt-1 line-clamp-2 text-xs admin-muted">
+                    {{ row.description || '—' }}
+                  </p>
+                </template>
+              </el-table-column>
+
+              <el-table-column label="دسته‌بندی" width="130">
+                <template #default="{ row }">
+                  <el-tag v-if="row.category" effect="plain">{{ row.category }}</el-tag>
+                  <span v-else class="text-xs admin-muted">—</span>
+                </template>
+              </el-table-column>
+
+              <el-table-column label="مدت" width="100" align="center">
+                <template #default="{ row }">
+                  {{ row.duration_days ? `${toPersianDigits(row.duration_days)} روز` : '—' }}
+                </template>
+              </el-table-column>
+
+              <el-table-column label="فعال‌سازی" width="100" align="center">
+                <template #default="{ row }">
+                  <span class="font-bold text-violet-800 tabular-nums">
+                    {{ toPersianDigits(row.adoptions_count ?? 0) }}
+                  </span>
+                </template>
+              </el-table-column>
+
+              <el-table-column label="انتشار" width="110">
+                <template #default="{ row }">
+                  <el-tag :type="row.is_published ? 'success' : 'info'" effect="light">
+                    {{ row.is_published ? 'منتشر شده' : 'پیش‌نویس' }}
+                  </el-tag>
+                </template>
+              </el-table-column>
+
+              <el-table-column label="تاریخ ایجاد" width="140">
+                <template #default="{ row }">{{ formatDate(row.created_at) }}</template>
+              </el-table-column>
+
+              <el-table-column label="عملیات" width="160">
+                <template #default="{ row }">
+                  <div class="flex gap-1">
+                    <el-button size="small" plain @click="openTemplateDialog(row)">
+                      ویرایش
+                    </el-button>
+                    <el-button size="small" type="danger" plain @click="removeTemplate(row)">
+                      حذف
+                    </el-button>
+                  </div>
+                </template>
+              </el-table-column>
+
+              <template #empty>
+                <p class="admin-empty">هنوز قالبی ساخته نشده است.</p>
               </template>
-            </el-table-column>
-
-            <el-table-column label="دسته‌بندی" width="140">
-              <template #default="{ row }">
-                <el-tag v-if="row.category" effect="plain">{{ row.category }}</el-tag>
-                <span v-else class="text-xs admin-muted">—</span>
-              </template>
-            </el-table-column>
-
-            <el-table-column label="مدت" width="110" align="center">
-              <template #default="{ row }">
-                {{ row.duration_days ? `${toPersianDigits(row.duration_days)} روز` : '—' }}
-              </template>
-            </el-table-column>
-
-            <el-table-column label="انتشار" width="110">
-              <template #default="{ row }">
-                <el-tag :type="row.is_published ? 'success' : 'info'" effect="light">
-                  {{ row.is_published ? 'منتشر شده' : 'پیش‌نویس' }}
-                </el-tag>
-              </template>
-            </el-table-column>
-
-            <el-table-column label="تاریخ ایجاد" width="140">
-              <template #default="{ row }">{{ formatDate(row.created_at) }}</template>
-            </el-table-column>
-
-            <el-table-column label="عملیات" width="160">
-              <template #default="{ row }">
-                <div class="flex gap-1">
-                  <el-button size="small" plain @click="openTemplateDialog(row)">
-                    ویرایش
-                  </el-button>
-                  <el-button size="small" type="danger" plain @click="removeTemplate(row)">
-                    حذف
-                  </el-button>
-                </div>
-              </template>
-            </el-table-column>
-
-            <template #empty>
-              <p class="admin-empty">هنوز قالبی ساخته نشده است.</p>
-            </template>
-          </el-table>
+            </el-table>
+          </div>
         </el-tab-pane>
 
         <el-tab-pane label="دسته‌بندی عادت‌ها" name="categories">
@@ -90,52 +123,54 @@
             </el-button>
           </div>
 
-          <el-table
-            v-loading="adminStore.isLoading"
-            :data="adminStore.categories"
-            row-key="id"
-          >
-            <el-table-column label="نام" min-width="180">
-              <template #default="{ row }">
-                <div class="flex items-center gap-2">
-                  <span
-                    class="inline-block h-4 w-4 rounded-full border border-violet-200"
-                    :style="{ backgroundColor: row.color }"
-                  />
-                  <span class="font-bold text-violet-900">{{ row.name }}</span>
-                </div>
-              </template>
-            </el-table-column>
+          <div class="overflow-x-auto">
+            <el-table
+              v-loading="adminStore.isLoading"
+              :data="adminStore.categories"
+              row-key="id"
+            >
+              <el-table-column label="نام" min-width="180">
+                <template #default="{ row }">
+                  <div class="flex items-center gap-2">
+                    <span
+                      class="inline-block h-4 w-4 shrink-0 rounded-full border border-violet-200"
+                      :style="{ backgroundColor: row.color }"
+                    />
+                    <span class="font-bold text-violet-900">{{ row.name }}</span>
+                  </div>
+                </template>
+              </el-table-column>
 
-            <el-table-column label="توضیح" min-width="240">
-              <template #default="{ row }">
-                <span class="text-sm">{{ row.description || '—' }}</span>
-              </template>
-            </el-table-column>
+              <el-table-column label="توضیح" min-width="240">
+                <template #default="{ row }">
+                  <span class="text-sm">{{ row.description || '—' }}</span>
+                </template>
+              </el-table-column>
 
-            <el-table-column label="رنگ" width="120">
-              <template #default="{ row }">
-                <span dir="ltr" class="text-xs admin-muted">{{ row.color }}</span>
-              </template>
-            </el-table-column>
+              <el-table-column label="رنگ" width="120">
+                <template #default="{ row }">
+                  <span dir="ltr" class="text-xs admin-muted">{{ row.color }}</span>
+                </template>
+              </el-table-column>
 
-            <el-table-column label="عملیات" width="160">
-              <template #default="{ row }">
-                <div class="flex gap-1">
-                  <el-button size="small" plain @click="openCategoryDialog(row)">
-                    ویرایش
-                  </el-button>
-                  <el-button size="small" type="danger" plain @click="removeCategory(row)">
-                    حذف
-                  </el-button>
-                </div>
-              </template>
-            </el-table-column>
+              <el-table-column label="عملیات" width="160">
+                <template #default="{ row }">
+                  <div class="flex gap-1">
+                    <el-button size="small" plain @click="openCategoryDialog(row)">
+                      ویرایش
+                    </el-button>
+                    <el-button size="small" type="danger" plain @click="removeCategory(row)">
+                      حذف
+                    </el-button>
+                  </div>
+                </template>
+              </el-table-column>
 
-            <template #empty>
-              <p class="admin-empty">هنوز دسته‌بندی‌ای تعریف نشده است.</p>
-            </template>
-          </el-table>
+              <template #empty>
+                <p class="admin-empty">هنوز دسته‌بندی‌ای تعریف نشده است.</p>
+              </template>
+            </el-table>
+          </div>
         </el-tab-pane>
       </el-tabs>
     </el-card>
@@ -143,7 +178,7 @@
     <el-dialog
       v-model="templateDialog"
       :title="editingTemplateId ? 'ویرایش قالب' : 'قالب روتین جدید'"
-      width="520"
+      width="min(92vw, 520px)"
     >
       <el-form label-position="top">
         <el-form-item label="عنوان" required>
@@ -159,7 +194,7 @@
         </el-form-item>
         <div class="grid gap-4 sm:grid-cols-2">
           <el-form-item label="دسته‌بندی">
-            <el-select v-model="templateForm.category" clearable placeholder="انتخاب کنید">
+            <el-select v-model="templateForm.category" clearable placeholder="انتخاب کنید" class="w-full">
               <el-option
                 v-for="category in adminStore.categories"
                 :key="category.id"
@@ -181,7 +216,6 @@
           <el-switch v-model="templateForm.is_published" />
         </el-form-item>
       </el-form>
-
       <template #footer>
         <el-button @click="templateDialog = false">انصراف</el-button>
         <el-button
@@ -198,7 +232,7 @@
     <el-dialog
       v-model="categoryDialog"
       :title="editingCategoryId ? 'ویرایش دسته‌بندی' : 'دسته‌بندی جدید'"
-      width="460"
+      width="min(92vw, 460px)"
     >
       <el-form label-position="top">
         <el-form-item label="نام" required>
@@ -211,7 +245,6 @@
           <el-color-picker v-model="categoryForm.color" />
         </el-form-item>
       </el-form>
-
       <template #footer>
         <el-button @click="categoryDialog = false">انصراف</el-button>
         <el-button
@@ -228,7 +261,7 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, reactive, ref } from 'vue';
+import { computed, onMounted, reactive, ref } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { Plus } from '@element-plus/icons-vue';
 import { formatDate, toPersianDigits } from '@/shared/utils/format';
@@ -239,10 +272,25 @@ import {
 } from '@/stores/admin';
 
 const adminStore = useAdminStore();
-
 const activeTab = ref<'templates' | 'categories'>('templates');
 const errorMessage = ref('');
 const saving = ref(false);
+
+const templateSearch = ref('');
+const templateCategoryFilter = ref('');
+
+const filteredTemplates = computed(() => {
+  const q = templateSearch.value.trim().toLowerCase();
+  const cat = templateCategoryFilter.value;
+  return adminStore.templates.filter((tpl) => {
+    if (cat && tpl.category !== cat) return false;
+    if (q) {
+      const hay = `${tpl.title} ${tpl.description ?? ''}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+});
 
 const templateDialog = ref(false);
 const editingTemplateId = ref<string | null>(null);
@@ -277,7 +325,6 @@ async function saveTemplate(): Promise<void> {
     ElMessage.warning('عنوان قالب را وارد کنید.');
     return;
   }
-
   saving.value = true;
   const payload = {
     title: templateForm.title.trim(),
@@ -286,7 +333,6 @@ async function saveTemplate(): Promise<void> {
     duration_days: templateForm.duration_days,
     is_published: templateForm.is_published,
   };
-
   try {
     if (editingTemplateId.value) {
       await adminStore.updateTemplate(editingTemplateId.value, payload);
@@ -337,14 +383,12 @@ async function saveCategory(): Promise<void> {
     ElMessage.warning('نام دسته‌بندی را وارد کنید.');
     return;
   }
-
   saving.value = true;
   const payload = {
     name: categoryForm.name.trim(),
     description: categoryForm.description.trim() || null,
     color: categoryForm.color,
   };
-
   try {
     if (editingCategoryId.value) {
       await adminStore.updateCategory(editingCategoryId.value, payload);

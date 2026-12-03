@@ -40,17 +40,25 @@
                   placeholder="اپلیکیشن فردا به‌روزرسانی می‌شود."
                 />
               </el-form-item>
+              <el-form-item label="مخاطبان اعلان">
+                <el-select v-model="broadcastAudience" class="w-full">
+                  <el-option label="همه کاربران" value="all" />
+                  <el-option label="فقط کاربران عادی" value="user" />
+                  <el-option label="فقط منتورها" value="mentor" />
+                </el-select>
+              </el-form-item>
               <el-button
                 type="primary"
+                class="w-full sm:w-auto"
                 :loading="sending"
                 :disabled="!broadcastTitle.trim() || !broadcastBody.trim()"
                 @click="sendBroadcast"
               >
                 <el-icon class="ml-1"><Promotion /></el-icon>
-                ارسال به همه کاربران
+                ارسال اعلان
               </el-button>
               <p class="mt-3 text-xs admin-muted">
-                اعلان برای همه حساب‌های فعال سامانه ثبت و در فهرست زیر نگهداری می‌شود.
+                اعلان پس از ثبت در داشبورد مخاطبان انتخاب‌شده نمایش داده می‌شود.
               </p>
             </el-form>
 
@@ -84,9 +92,12 @@
                       حذف
                     </el-button>
                   </div>
-                  <div class="mt-2 flex flex-wrap gap-3 text-xs admin-muted">
+                  <div class="mt-2 flex flex-wrap items-center gap-3 text-xs admin-muted">
+                    <el-tag size="small" effect="plain">
+                      {{ audienceLabel(broadcast.audience) }}
+                    </el-tag>
                     <span>{{ formatDateTime(broadcast.created_at) }}</span>
-                    <span>
+                    <span class="tabular-nums">
                       {{ toPersianDigits(broadcast.recipients) }} گیرنده
                     </span>
                   </div>
@@ -98,64 +109,69 @@
 
         <el-tab-pane label="لاگ سیستم" name="logs">
           <div class="mb-4 flex flex-wrap items-end gap-3">
-            <el-select v-model="logLevel" placeholder="همه سطوح" clearable class="w-40">
+            <el-select v-model="logLevel" placeholder="همه سطوح" clearable class="w-full sm:w-40">
               <el-option label="خطا" value="error" />
               <el-option label="هشدار" value="warning" />
               <el-option label="اطلاع" value="info" />
               <el-option label="اقدام مدیریتی" value="audit" />
             </el-select>
+
             <el-input
               v-model="logSearch"
               placeholder="جستجو در پیام یا مسیر"
               clearable
-              class="max-w-xs"
+              class="w-full sm:max-w-xs"
               @keyup.enter="loadLogs"
               @clear="loadLogs"
             />
-            <el-button :loading="adminStore.isLoading" @click="loadLogs">
+
+            <el-button class="w-full sm:w-auto" :loading="adminStore.isLoading" @click="loadLogs">
               اعمال فیلتر
             </el-button>
+
             <el-tag effect="plain" round>
               {{ toPersianDigits(adminStore.logsTotal) }} رکورد
             </el-tag>
           </div>
 
-          <el-table v-loading="adminStore.isLoading" :data="adminStore.logs" row-key="id">
-            <el-table-column label="سطح" width="120">
-              <template #default="{ row }">
-                <el-tag :type="levelTagType(row.level)" effect="light">
-                  {{ levelLabels[row.level as LogLevel] }}
-                </el-tag>
+          <div class="overflow-x-auto">
+            <el-table v-loading="adminStore.isLoading" :data="adminStore.logs" row-key="id">
+              <el-table-column label="سطح" width="120">
+                <template #default="{ row }">
+                  <el-tag :type="levelTagType(row.level)" effect="light">
+                    {{ levelLabels[row.level as LogLevel] }}
+                  </el-tag>
+                </template>
+              </el-table-column>
+
+              <el-table-column label="رویداد" width="180">
+                <template #default="{ row }">
+                  <span dir="ltr" class="inline-block text-xs">{{ row.event }}</span>
+                </template>
+              </el-table-column>
+
+              <el-table-column label="پیام" min-width="300">
+                <template #default="{ row }">
+                  <p class="break-words text-sm">{{ row.message }}</p>
+                  <p
+                    v-if="row.path"
+                    dir="ltr"
+                    class="mt-1 text-left text-xs admin-muted"
+                  >
+                    {{ row.method }} {{ row.path }} — {{ row.status_code }}
+                  </p>
+                </template>
+              </el-table-column>
+
+              <el-table-column label="زمان" width="170">
+                <template #default="{ row }">{{ formatDateTime(row.created_at) }}</template>
+              </el-table-column>
+
+              <template #empty>
+                <p class="admin-empty">رکوردی با این فیلترها وجود ندارد.</p>
               </template>
-            </el-table-column>
-
-            <el-table-column label="رویداد" width="180">
-              <template #default="{ row }">
-                <span dir="ltr" class="inline-block text-xs">{{ row.event }}</span>
-              </template>
-            </el-table-column>
-
-            <el-table-column label="پیام" min-width="300">
-              <template #default="{ row }">
-                <p class="break-words text-sm">{{ row.message }}</p>
-                <p
-                  v-if="row.path"
-                  dir="ltr"
-                  class="mt-1 text-left text-xs admin-muted"
-                >
-                  {{ row.method }} {{ row.path }} — {{ row.status_code }}
-                </p>
-              </template>
-            </el-table-column>
-
-            <el-table-column label="زمان" width="170">
-              <template #default="{ row }">{{ formatDateTime(row.created_at) }}</template>
-            </el-table-column>
-
-            <template #empty>
-              <p class="admin-empty">رکوردی با این فیلترها وجود ندارد.</p>
-            </template>
-          </el-table>
+            </el-table>
+          </div>
 
           <div class="mt-4 flex justify-center">
             <el-pagination
@@ -183,12 +199,12 @@ import { useAdminStore } from '@/stores/admin';
 type LogLevel = 'error' | 'warning' | 'info' | 'audit';
 
 const adminStore = useAdminStore();
-
 const activeTab = ref<'broadcast' | 'logs'>('broadcast');
 const errorMessage = ref('');
 
 const broadcastTitle = ref('');
 const broadcastBody = ref('');
+const broadcastAudience = ref<'all' | 'user' | 'mentor'>('all');
 const sending = ref(false);
 
 const logLevel = ref('');
@@ -202,6 +218,12 @@ const levelLabels: Record<LogLevel, string> = {
   info: 'اطلاع',
   audit: 'اقدام مدیریتی',
 };
+
+function audienceLabel(audience: string): string {
+  if (audience === 'user') return 'کاربران عادی';
+  if (audience === 'mentor') return 'منتورها';
+  return 'همه کاربران';
+}
 
 function levelTagType(level: LogLevel): 'danger' | 'warning' | 'info' | 'success' {
   switch (level) {
@@ -222,8 +244,9 @@ async function sendBroadcast(): Promise<void> {
     await adminStore.createBroadcast(
       broadcastTitle.value.trim(),
       broadcastBody.value.trim(),
+      broadcastAudience.value,
     );
-    ElMessage.success('اعلان برای همه کاربران ثبت شد.');
+    ElMessage.success('اعلان با موفقیت ثبت و ارسال شد.');
     broadcastTitle.value = '';
     broadcastBody.value = '';
     await adminStore.fetchBroadcasts();

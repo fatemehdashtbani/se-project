@@ -10,7 +10,11 @@ const { adminStore } = vi.hoisted(() => {
     total_users: 42,
     active_users: 38,
     banned_users: 2,
+    pro_users: 6,
     total_routines: 120,
+    today_checkins: 90,
+    total_checkins: 400,
+    completion_rate: 75,
     total_mentors: 5,
     pending_mentor_requests: 3,
     total_mentor_programs: 9,
@@ -20,8 +24,8 @@ const { adminStore } = vi.hoisted(() => {
     total_categories: 6,
     total_broadcasts: 1,
     activity: [
-      { date: '2026-11-27', signups: 2, routines: 5, active_users: 4 },
-      { date: '2026-11-28', signups: 1, routines: 3, active_users: 6 },
+      { date: '2026-11-27', signups: 2, routines: 5, checkins: 14, active_users: 4 },
+      { date: '2026-11-28', signups: 1, routines: 3, checkins: 19, active_users: 6 },
     ],
   } as DashboardData;
 
@@ -59,6 +63,7 @@ describe('admin dashboard (F-037)', () => {
     expect(wrapper.text()).toContain('درخواست‌های منتور شدن');
     expect(wrapper.text()).toContain('کاربران فعال امروز');
     expect(wrapper.text()).toContain('۱۱');
+    expect(wrapper.text()).toContain('۷۵٪');
   });
 });
 

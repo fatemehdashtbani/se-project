@@ -140,4 +140,21 @@ describe('useRoutineStore (F-005)', () => {
       expect.objectContaining({ method: 'DELETE', credentials: 'include' }),
     );
   });
+
+  it('checkInRoutine() and uncheckInRoutine() update check-in status and streak in the list', async () => {
+    const checked = { ...ROUTINE, checked_in_today: true, streak: 3, total_checkins: 10 };
+    const unchecked = { ...ROUTINE, checked_in_today: false, streak: 2, total_checkins: 9 };
+    const store = useRoutineStore();
+    store.$patch({ routines: [ROUTINE] });
+
+    fetchMock.mockResolvedValueOnce(jsonResponse(200, checked));
+    await store.checkInRoutine(ROUTINE.id);
+    expect(store.routines[0].checked_in_today).toBe(true);
+    expect(store.routines[0].streak).toBe(3);
+
+    fetchMock.mockResolvedValueOnce(jsonResponse(200, unchecked));
+    await store.uncheckInRoutine(ROUTINE.id);
+    expect(store.routines[0].checked_in_today).toBe(false);
+    expect(store.routines[0].streak).toBe(2);
+  });
 });

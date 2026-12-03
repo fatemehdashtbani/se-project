@@ -47,17 +47,30 @@ describe('AdminLayout (F-030, F-037)', () => {
     expect(wrapper.get('main').classes()).toContain('min-w-0');
     expect(wrapper.get('div').attributes('dir')).toBe('rtl');
     expect(wrapper.get('div').classes()).toContain('admin-shell');
-    // The whole panel reads its surfaces from these tokens, so the global
-    // theme switch repaints every section and not only the sidebar (F-040).
     expect(wrapper.get('div').attributes('style')).toContain('--admin-surface');
     expect(wrapper.get('div').attributes('style')).toContain('--admin-bg');
     expect(wrapper.text()).toContain('پنل مدیریت');
     expect(wrapper.text()).toContain('داشبورد');
   });
 
-  it('does not render the bottom navigation used by regular pages', () => {
+  it('does not render the bottom navigation or the overlapping left return button', () => {
     const wrapper = mountLayout();
 
     expect(wrapper.find('nav').exists()).toBe(false);
+    expect(wrapper.get('header').text()).not.toContain('بازگشت به اپ');
+    expect(wrapper.get('header').classes()).toContain('pe-16');
+  });
+
+  it('toggles the mobile and tablet drawer from the header button', async () => {
+    const wrapper = mountLayout();
+
+    const toggleBtn = wrapper.get('button[aria-label="باز کردن منو"]');
+    expect(toggleBtn.attributes('aria-expanded')).toBe('false');
+
+    await toggleBtn.trigger('click');
+    expect(toggleBtn.attributes('aria-expanded')).toBe('true');
+
+    await wrapper.get('button[aria-label="بستن منو"]').trigger('click');
+    expect(toggleBtn.attributes('aria-expanded')).toBe('false');
   });
 });

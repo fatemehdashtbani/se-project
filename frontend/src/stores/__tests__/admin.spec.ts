@@ -92,4 +92,28 @@ describe('admin store (F-037)', () => {
       body: { name: 'ورزشی', description: null, color: '#7c3aed' },
     });
   });
+
+  it('fetches plans, updates user plan, unassigns mentor, and sends targeted broadcast', async () => {
+    apiRequest.mockResolvedValue({ items: [], total: 0 });
+    const store = useAdminStore();
+
+    await store.fetchPlans();
+    await store.setUserPlan('u-1', 'pro');
+    await store.unassignMentor('u-1', 'm-1');
+    await store.createBroadcast('تیتر', 'متن پیام', 'mentor');
+
+    expect(apiRequest).toHaveBeenNthCalledWith(1, '/api/v1/admin/plans');
+    expect(apiRequest).toHaveBeenNthCalledWith(2, '/api/v1/admin/users/u-1/plan', {
+      method: 'POST',
+      body: { plan_code: 'pro' },
+    });
+    expect(apiRequest).toHaveBeenNthCalledWith(3, '/api/v1/admin/mentors/unassign', {
+      method: 'POST',
+      body: { user_id: 'u-1', mentor_id: 'm-1' },
+    });
+    expect(apiRequest).toHaveBeenNthCalledWith(4, '/api/v1/admin/broadcasts', {
+      method: 'POST',
+      body: { title: 'تیتر', body: 'متن پیام', audience: 'mentor' },
+    });
+  });
 });
