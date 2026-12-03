@@ -6,7 +6,7 @@
          moves it; the form rises from the bottom as a sheet over its lower edge. -->
     <div class="pointer-events-none fixed inset-x-0 top-0 lg:relative lg:inset-auto lg:h-auto lg:min-h-screen">
       <img
-        src="/login-bg.png"
+        src="/login-bg.webp"
         alt=""
         class="block w-full lg:absolute lg:inset-0 lg:h-full lg:object-cover"
       />

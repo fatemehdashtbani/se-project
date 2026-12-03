@@ -1,0 +1,360 @@
+/* Purple panel theme for the signed-in app and the auth screens (F-042).
+   The token values live in `src/shared/appTheme.ts` and each shell
+   (`AuthLayout`, `DashboardPage`) applies them as inline custom properties, so
+   the global day/night switch repaints these screens exactly like `/admin`. */
+
+.app-shell {
+  background-color: var(--panel-bg);
+  color: var(--panel-text);
+}
+
+/* Pages inside the shell still use Tailwind's `slate` utilities for small
+   details (dividers, muted labels, secondary surfaces). Remapping the scale
+   here paints them purple instead of grey without touching every component —
+   including the mentor sections rendered inside the dashboard. */
+[data-theme='dark'] .app-shell {
+  --c-slate-50: 255 253 255;
+  --c-slate-100: 245 240 255;
+  --c-slate-200: 233 227 247;
+  --c-slate-300: 214 203 238;
+  --c-slate-400: 185 168 214;
+  --c-slate-500: 139 122 172;
+  --c-slate-600: 92 69 138;
+  --c-slate-700: 70 51 107;
+  --c-slate-800: 33 21 56;
+  --c-slate-900: 15 8 29;
+  --c-slate-950: 6 3 14;
+}
+
+/* The light palette is inverted, like the global one: `slate-900` stays the
+   page background and `slate-50` the strongest text colour. */
+[data-theme='light'] .app-shell {
+  --c-slate-50: 46 16 101;
+  --c-slate-100: 46 16 101;
+  --c-slate-200: 59 7 100;
+  --c-slate-300: 76 29 149;
+  --c-slate-400: 124 106 154;
+  --c-slate-500: 124 90 170;
+  --c-slate-600: 221 214 254;
+  --c-slate-700: 238 230 255;
+  --c-slate-800: 255 255 255;
+  --c-slate-900: 247 245 255;
+  --c-slate-950: 251 249 255;
+}
+
+/* ---- Text ------------------------------------------------------------- */
+.app-heading {
+  color: var(--panel-heading);
+}
+
+.app-muted {
+  color: var(--panel-muted);
+}
+
+/* ---- Surfaces --------------------------------------------------------- */
+.app-header {
+  background-color: var(--panel-surface);
+  border-color: var(--panel-border);
+}
+
+.app-card {
+  border: 1px solid var(--panel-border);
+  border-radius: 16px;
+  background-color: var(--panel-surface);
+  box-shadow: var(--panel-card-shadow);
+}
+
+.app-card--link {
+  display: block;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.app-card--link:hover {
+  border-color: var(--panel-border-strong);
+}
+
+/* The auth sheet (F-042) follows the reference layout: on phones it is
+   docked under the artwork banner and its rounded top edge rides over the
+   picture; at laptop width it becomes the inset card in the left column. */
+.auth-sheet {
+  margin-top: -1.5rem;
+  border-top: 1px solid var(--panel-border-strong);
+  border-radius: 26px 26px 0 0;
+  background-color: var(--panel-surface);
+}
+
+[data-theme='dark'] .auth-sheet {
+  background-image:
+    radial-gradient(120% 45% at 50% 0%, rgba(139, 92, 246, 0.16) 0%, rgba(139, 92, 246, 0) 65%),
+    linear-gradient(180deg, var(--panel-surface-2) 0%, var(--panel-surface) 42%, var(--panel-bg) 100%);
+}
+
+[data-theme='light'] .auth-sheet {
+  background-image: linear-gradient(
+    180deg,
+    #ffffff 0%,
+    var(--panel-surface) 40%,
+    var(--panel-bg) 100%
+  );
+}
+
+@media (min-width: 1024px) {
+  .auth-sheet {
+    margin-top: 0;
+    border: 1px solid var(--panel-border);
+    border-radius: 26px;
+    box-shadow: 0 30px 80px -50px rgba(0, 0, 0, 0.85);
+  }
+}
+
+/* Phones: the sheet is frosted glass over the fixed, blurred copy of the
+   artwork behind it, so the area under the card is a soft focus of the same
+   picture. Laptops keep the opaque inset card. */
+@media (max-width: 1023px) {
+  .auth-sheet {
+    background-color: color-mix(in srgb, var(--panel-surface) 74%, transparent);
+    box-shadow: 0 -24px 48px -30px rgba(2, 6, 23, 0.6);
+    -webkit-backdrop-filter: blur(20px) saturate(130%);
+    backdrop-filter: blur(20px) saturate(130%);
+  }
+
+  /* Keep the violet glow of each theme's sheet without hiding the blur. */
+  [data-theme='dark'] .auth-sheet,
+  [data-theme='light'] .auth-sheet {
+    background-image: radial-gradient(
+      120% 45% at 50% 0%,
+      rgba(139, 92, 246, 0.16) 0%,
+      rgba(139, 92, 246, 0) 65%
+    );
+  }
+}
+
+/* Phones: soften the bottom edge of the sharp artwork banner so it dissolves
+   into the blurred copy behind the glass sheet instead of ending in a hard
+   cut. Laptops keep the picture filling its column. */
+@media (max-width: 1023px) {
+  [data-test='auth-artwork'] img {
+    -webkit-mask-image: linear-gradient(to bottom, #000 45%, transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 45%, transparent 100%);
+  }
+}
+
+.app-item {
+  border: 1px solid var(--panel-border);
+  border-radius: 12px;
+  background-color: var(--panel-surface-2);
+}
+
+.app-list > li + li {
+  border-top: 1px solid var(--panel-border);
+}
+
+.app-list > li {
+  padding-block: 0.5rem;
+}
+
+/* ---- Controls --------------------------------------------------------- */
+.app-label {
+  color: var(--panel-text);
+}
+
+.app-input {
+  width: 100%;
+  border: 1px solid var(--panel-field-border);
+  border-radius: 10px;
+  background-color: var(--panel-field-bg);
+  color: var(--panel-text);
+  padding: 0.5rem 0.75rem;
+  font-size: 0.875rem;
+}
+
+.app-input:focus {
+  border-color: var(--panel-accent);
+  box-shadow: 0 0 0 3px var(--panel-ring);
+  outline: none;
+}
+
+.app-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  padding: 0.5rem 1rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.app-btn:focus-visible {
+  outline: 2px solid var(--panel-accent);
+  outline-offset: 2px;
+}
+
+.app-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.app-btn--primary {
+  background-color: var(--panel-accent);
+  color: #ffffff;
+}
+
+.app-btn--primary:hover:not(:disabled) {
+  background-color: var(--panel-accent-strong);
+}
+
+.app-btn--ghost {
+  border-color: var(--panel-border-strong);
+  background-color: transparent;
+  color: var(--panel-accent-text);
+}
+
+.app-btn--ghost:hover:not(:disabled) {
+  background-color: var(--panel-accent-soft);
+}
+
+.app-btn--danger {
+  border-color: var(--panel-danger-border);
+  background-color: transparent;
+  color: var(--panel-danger);
+}
+
+.app-btn--danger:hover:not(:disabled) {
+  background-color: var(--panel-danger-soft);
+}
+
+.app-btn--sm {
+  border-radius: 8px;
+  padding: 0.375rem 0.75rem;
+  font-size: 0.75rem;
+}
+
+/* Nested components (mentor sections, shared notices) still use the blue
+   accent; inside the shell it becomes the panel accent, so no stray blue is
+   left on the purple surfaces. */
+.app-shell .bg-blue-600 {
+  background-color: var(--panel-accent);
+  color: #ffffff;
+}
+
+.app-shell .hover\:bg-blue-500:hover {
+  background-color: var(--panel-accent-strong);
+}
+
+.app-shell .text-blue-300,
+.app-shell .text-blue-400 {
+  color: var(--panel-accent-text);
+}
+
+.app-shell .hover\:text-blue-300:hover {
+  color: var(--panel-accent-strong);
+}
+
+.app-shell .border-blue-500\/50 {
+  border-color: var(--panel-border-strong);
+}
+
+/* ---- Status ----------------------------------------------------------- */
+.app-alert {
+  border: 1px solid transparent;
+  border-radius: 12px;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.875rem;
+}
+
+.app-alert--error {
+  border-color: var(--panel-danger-border);
+  background-color: var(--panel-danger-soft);
+  color: var(--panel-danger);
+}
+
+.app-alert--success {
+  border-color: var(--panel-success-border);
+  background-color: var(--panel-success-soft);
+  color: var(--panel-success);
+}
+
+.app-pill {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--panel-border-strong);
+  border-radius: 999px;
+  background-color: var(--panel-accent-soft);
+  color: var(--panel-accent-text);
+  padding: 0.125rem 0.625rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.app-pill--success {
+  border: 1px solid var(--panel-success-border);
+  border-radius: 10px;
+  background-color: var(--panel-success-soft);
+  color: var(--panel-success);
+  padding: 0.375rem 0.75rem;
+  font-weight: 700;
+}
+
+/* ---- Auth forms ------------------------------------------------------- */
+/* All four auth pages style their fields with literal slate/blue utilities.
+   These rules keep them on the palette without duplicating the palette into
+   every form; the text, borders and focus ring follow the active theme. */
+.auth-panel input:not([type='checkbox']),
+.auth-panel textarea {
+  border-color: var(--panel-field-border);
+  background-color: var(--panel-field-bg);
+  color: var(--panel-text);
+}
+
+.auth-panel input::placeholder,
+.auth-panel textarea::placeholder {
+  color: var(--panel-muted);
+}
+
+.auth-panel input:focus,
+.auth-panel textarea:focus {
+  border-color: var(--panel-accent);
+  box-shadow: 0 0 0 3px var(--panel-ring);
+}
+
+.auth-panel input[type='checkbox'] {
+  accent-color: var(--panel-accent);
+}
+
+.auth-panel .bg-blue-600 {
+  background-color: var(--panel-accent);
+  color: #ffffff;
+}
+
+.auth-panel .hover\:bg-blue-500:hover {
+  background-color: var(--panel-accent-strong);
+}
+
+.auth-panel .text-blue-400 {
+  color: var(--panel-accent-text);
+}
+
+.auth-panel .hover\:text-blue-300:hover {
+  color: var(--panel-accent-strong);
+}
+
+.auth-panel .text-slate-300 {
+  color: var(--panel-text);
+}
+
+.auth-panel .text-slate-400 {
+  color: var(--panel-muted);
+}
+
+.auth-panel .bg-slate-700 {
+  background-color: var(--panel-accent);
+  color: #ffffff;
+}
