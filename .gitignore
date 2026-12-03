@@ -71,3 +71,6 @@ coverage/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Local databases (never commit SQLite files)
+*.db
