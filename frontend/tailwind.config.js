@@ -1,3 +1,5 @@
+import { fileURLToPath, URL } from 'node:url';
+
 /** @type {import('tailwindcss').Config} */
 
 // The slate palette is backed by CSS custom properties (see main.css) so the
@@ -5,7 +7,10 @@
 const slate = (shade) => `rgb(var(--c-slate-${shade}) / <alpha-value>)`;
 
 export default {
-  content: ['./index.html', './src/**/*.{vue,ts}'],
+  content: [
+    fileURLToPath(new URL('./index.html', import.meta.url)),
+    fileURLToPath(new URL('./src/**/*.{vue,ts}', import.meta.url)),
+  ],
   theme: {
     extend: {
       fontFamily: {

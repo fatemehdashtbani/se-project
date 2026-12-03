@@ -1,8 +1,8 @@
 <template>
   <div dir="rtl" class="min-h-screen bg-slate-900 text-slate-100">
     <header class="border-b border-slate-800 bg-slate-900">
-      <div class="mx-auto flex max-w-5xl items-center justify-between px-4 py-4 sm:px-6">
-        <p class="text-xl font-extrabold tracking-tight text-white sm:text-2xl">روتین یار</p>
+      <div class="mx-auto flex max-w-5xl items-center justify-between gap-3 py-4 ps-4 pe-16 sm:ps-6 sm:pe-20 xl:pe-6">
+        <BrandLogo size="sm" />
       </div>
     </header>
 
@@ -162,6 +162,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import BottomNav from '@/components/BottomNav.vue';
+import BrandLogo from '@/components/BrandLogo.vue';
 import { useCalendarStore, type CalendarEvent } from '@/stores/calendar';
 import {
   PERSIAN_WEEKDAYS,

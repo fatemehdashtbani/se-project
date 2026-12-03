@@ -9,7 +9,6 @@ import { useAuthStore } from './stores/auth';
 import { initTheme } from './shared/theme';
 import './assets/styles/main.css';
 import './assets/styles/admin.css';
-import './assets/styles/app.css';
 
 initTheme();
 

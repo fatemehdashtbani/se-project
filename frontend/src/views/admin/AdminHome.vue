@@ -4,9 +4,10 @@
       <div>
         <h2 class="text-xl font-extrabold text-violet-900">نمای کلی سامانه</h2>
         <p class="mt-1 text-sm admin-muted">
-          آمار کاربران، روتین‌ها، منتورها و فعالیت روزانه در یک نگاه.
+          آمار کاربران، پایبندی روزانه به روتین‌ها، منتورها و فعالیت ۱۴ روز گذشته در یک نگاه.
         </p>
       </div>
+
       <el-button :loading="adminStore.isLoading" @click="load">
         <el-icon class="ml-1"><Refresh /></el-icon>
         به‌روزرسانی
@@ -27,29 +28,33 @@
       <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <div v-for="card in cards" :key="card.label" class="admin-stat">
           <div class="flex items-start justify-between gap-3">
-            <div>
+            <div class="min-w-0">
               <p class="text-sm admin-muted">{{ card.label }}</p>
-              <p class="mt-2 text-3xl font-extrabold text-violet-900">
+              <p class="mt-2 text-3xl font-extrabold text-violet-900 tabular-nums">
                 {{ toPersianDigits(card.value) }}
               </p>
             </div>
-            <span class="admin-stat__icon">
+            <span class="admin-stat__icon shrink-0">
               <el-icon :size="20"><component :is="card.icon" /></el-icon>
             </span>
           </div>
-          <p class="mt-3 text-xs text-violet-500">{{ card.note }}</p>
+          <p class="mt-3 text-xs text-violet-500 tabular-nums">{{ card.note }}</p>
         </div>
       </div>
 
       <div class="grid gap-4 lg:grid-cols-3">
-        <el-card class="admin-card lg:col-span-2" shadow="never">
+        <el-card class="admin-card min-w-0 lg:col-span-2" shadow="never">
           <template #header>
             <div class="flex flex-wrap items-center justify-between gap-2">
               <span>فعالیت ۱۴ روز گذشته</span>
-              <div class="flex items-center gap-4 text-xs font-medium">
+              <div class="flex flex-wrap items-center gap-3 text-xs font-medium sm:gap-4">
                 <span class="flex items-center gap-1">
                   <span class="inline-block h-2.5 w-2.5 rounded-sm bg-violet-600" />
                   کاربران فعال
+                </span>
+                <span class="flex items-center gap-1">
+                  <span class="inline-block h-2.5 w-2.5 rounded-sm bg-emerald-500" />
+                  تیک روتین
                 </span>
                 <span class="flex items-center gap-1">
                   <span class="inline-block h-2.5 w-2.5 rounded-sm bg-violet-400" />
@@ -63,77 +68,89 @@
             </div>
           </template>
 
-          <div class="flex h-56 items-end gap-2" dir="ltr">
-            <el-tooltip
-              v-for="point in dashboard.activity"
-              :key="point.date"
-              placement="top"
-              :content="`${formatDayLabel(point.date)} — فعال: ${toPersianDigits(
-                point.active_users,
-              )}، روتین: ${toPersianDigits(point.routines)}، ثبت‌نام: ${toPersianDigits(
-                point.signups,
-              )}`"
-            >
-              <div class="flex h-full flex-1 flex-col justify-end">
-                <div class="flex h-full items-end justify-center gap-1">
-                  <div
-                    class="w-2.5 rounded-t bg-violet-600 transition-all"
-                    :style="{ height: barHeight(point.active_users) }"
-                  />
-                  <div
-                    class="w-2.5 rounded-t bg-violet-400 transition-all"
-                    :style="{ height: barHeight(point.routines) }"
-                  />
-                  <div
-                    class="w-2.5 rounded-t bg-violet-200 transition-all"
-                    :style="{ height: barHeight(point.signups) }"
-                  />
+          <div class="overflow-x-auto pb-2">
+            <div class="flex h-56 min-w-[500px] items-end gap-2" dir="ltr">
+              <el-tooltip
+                v-for="point in dashboard.activity"
+                :key="point.date"
+                placement="top"
+                :content="`${formatDayLabel(point.date)} — فعال: ${toPersianDigits(
+                  point.active_users,
+                )}، تیک: ${toPersianDigits(point.checkins ?? 0)}، روتین: ${toPersianDigits(
+                  point.routines,
+                )}، ثبت‌نام: ${toPersianDigits(point.signups)}`"
+              >
+                <div class="flex h-full flex-1 flex-col justify-end">
+                  <div class="flex h-full items-end justify-center gap-1">
+                    <div
+                      class="w-2 rounded-t bg-violet-600 transition-all"
+                      :style="{ height: barHeight(point.active_users) }"
+                    />
+                    <div
+                      class="w-2 rounded-t bg-emerald-500 transition-all"
+                      :style="{ height: barHeight(point.checkins ?? 0) }"
+                    />
+                    <div
+                      class="w-2 rounded-t bg-violet-400 transition-all"
+                      :style="{ height: barHeight(point.routines) }"
+                    />
+                    <div
+                      class="w-2 rounded-t bg-violet-200 transition-all"
+                      :style="{ height: barHeight(point.signups) }"
+                    />
+                  </div>
+                  <p class="mt-2 text-center text-[10px] text-violet-400">
+                    {{ formatDayLabel(point.date) }}
+                  </p>
                 </div>
-                <p class="mt-2 text-center text-[10px] text-violet-400">
-                  {{ formatDayLabel(point.date) }}
-                </p>
-              </div>
-            </el-tooltip>
+              </el-tooltip>
+            </div>
           </div>
         </el-card>
 
-        <el-card class="admin-card" shadow="never">
-          <template #header>امروز</template>
-          <ul class="space-y-4 text-sm">
+        <el-card class="admin-card min-w-0" shadow="never">
+          <template #header>امروز و وضعیت اشتراک‌ها</template>
+          <ul class="space-y-3.5 text-sm">
             <li class="flex items-center justify-between gap-2">
               <span class="admin-muted">کاربران فعال امروز</span>
-              <span class="text-lg font-extrabold text-violet-800">
+              <span class="text-lg font-extrabold text-violet-800 tabular-nums">
                 {{ toPersianDigits(dashboard.active_today) }}
               </span>
             </li>
             <li class="flex items-center justify-between gap-2">
+              <span class="admin-muted">نرخ تکمیل روتین‌های امروز</span>
+              <span class="text-lg font-extrabold text-emerald-600 tabular-nums">
+                {{ toPersianDigits(dashboard.completion_rate ?? 0) }}٪
+              </span>
+            </li>
+            <li class="flex items-center justify-between gap-2">
+              <span class="admin-muted">تیک‌های ثبت‌شده امروز</span>
+              <span class="text-lg font-extrabold text-violet-800 tabular-nums">
+                {{ toPersianDigits(dashboard.today_checkins ?? 0) }}
+              </span>
+            </li>
+            <li class="flex items-center justify-between gap-2">
+              <span class="admin-muted">مشترکان پلن پرو</span>
+              <span class="text-lg font-extrabold text-violet-800 tabular-nums">
+                {{ toPersianDigits(dashboard.pro_users ?? 0) }}
+              </span>
+            </li>
+            <li class="flex items-center justify-between gap-2">
               <span class="admin-muted">منتورشیپ‌های فعال</span>
-              <span class="text-lg font-extrabold text-violet-800">
+              <span class="text-lg font-extrabold text-violet-800 tabular-nums">
                 {{ toPersianDigits(dashboard.active_mentorships) }}
               </span>
             </li>
             <li class="flex items-center justify-between gap-2">
               <span class="admin-muted">برنامه‌های ارسالی منتورها</span>
-              <span class="text-lg font-extrabold text-violet-800">
+              <span class="text-lg font-extrabold text-violet-800 tabular-nums">
                 {{ toPersianDigits(dashboard.total_mentor_programs) }}
               </span>
             </li>
             <li class="flex items-center justify-between gap-2">
-              <span class="admin-muted">قالب‌های آماده</span>
-              <span class="text-lg font-extrabold text-violet-800">
-                {{ toPersianDigits(dashboard.total_templates) }}
-              </span>
-            </li>
-            <li class="flex items-center justify-between gap-2">
-              <span class="admin-muted">دسته‌بندی عادت‌ها</span>
-              <span class="text-lg font-extrabold text-violet-800">
-                {{ toPersianDigits(dashboard.total_categories) }}
-              </span>
-            </li>
-            <li class="flex items-center justify-between gap-2">
-              <span class="admin-muted">اعلان‌های سراسری</span>
-              <span class="text-lg font-extrabold text-violet-800">
-                {{ toPersianDigits(dashboard.total_broadcasts) }}
+              <span class="admin-muted">قالب‌ها / دسته‌بندی‌ها</span>
+              <span class="text-lg font-extrabold text-violet-800 tabular-nums">
+                {{ toPersianDigits(dashboard.total_templates) }} / {{ toPersianDigits(dashboard.total_categories) }}
               </span>
             </li>
           </ul>
@@ -143,6 +160,9 @@
           <div class="space-y-2">
             <el-button class="w-full" type="primary" plain @click="go('/admin/mentors')">
               بررسی درخواست‌های منتور شدن
+            </el-button>
+            <el-button class="w-full" plain @click="go('/admin/plans')">
+              مدیریت پلن‌ها و اشتراک‌ها
             </el-button>
             <el-button class="w-full" plain @click="go('/admin/content')">
               مدیریت قالب‌ها و دسته‌بندی‌ها
@@ -193,13 +213,13 @@ const cards = computed(() => {
     {
       label: 'کل کاربران',
       value: data.total_users,
-      note: `${toPersianDigits(data.active_users)} حساب فعال`,
+      note: `${toPersianDigits(data.active_users)} حساب فعال · ${toPersianDigits(data.pro_users ?? 0)} پلن پرو`,
       icon: User,
     },
     {
       label: 'روتین‌ها',
       value: data.total_routines,
-      note: 'روتین‌های ایجادشده توسط کاربران',
+      note: `${toPersianDigits(data.total_checkins ?? 0)} تیک ثبت‌شده تا امروز`,
       icon: Collection,
     },
     {
@@ -222,7 +242,7 @@ const maxValue = computed(() => {
   return Math.max(
     1,
     ...points.map((point) =>
-      Math.max(point.active_users, point.routines, point.signups),
+      Math.max(point.active_users, point.checkins ?? 0, point.routines, point.signups),
     ),
   );
 });

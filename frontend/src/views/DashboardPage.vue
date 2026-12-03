@@ -1,50 +1,144 @@
 <template>
-  <div dir="rtl" class="app-shell min-h-screen" :style="themeStyle">
-    <header class="app-header sticky top-0 z-20 border-b">
-      <div class="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-4 sm:px-6">
-        <div class="min-w-0">
-          <p class="app-heading text-xl font-extrabold tracking-tight sm:text-2xl">
-            روتین یار
-          </p>
-          <p class="app-muted mt-0.5 text-xs font-medium">داشبورد کاربری</p>
-        </div>
+  <div dir="rtl" class="min-h-screen bg-slate-900 text-slate-100">
+    <header class="border-b border-slate-800 bg-slate-900">
+      <div class="mx-auto flex max-w-5xl items-center justify-between gap-3 py-4 ps-4 pe-16 sm:ps-6 sm:pe-20 xl:pe-6">
+        <BrandLogo size="sm" class="shrink-0" />
+        <span class="min-w-0 truncate text-[11px] font-medium text-slate-400 sm:text-xs">
+          همیار روزانه‌ی عادت‌ها و روتین‌ها
+        </span>
       </div>
     </header>
 
-    <main class="mx-auto max-w-5xl px-4 py-10 pb-24 sm:px-6">
-      <h1 class="app-heading text-2xl font-bold">داشبورد</h1>
-      <p class="app-muted mt-2 text-sm">
-        {{ (authStore.user?.role === 'mentor' ? 'مربی' : 'کاربر') + ' ' + (authStore.user?.first_name || authStore.user?.username || 'کاربر') }} به روتین یار خوش آمدید.
-      </p>
+    <main class="mx-auto max-w-5xl px-4 py-8 pb-24 sm:px-6">
+      <!-- Greeting + Daily Progress Summary -->
+      <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 class="text-2xl font-bold text-white">داشبورد</h1>
+          <p class="mt-1.5 text-sm text-slate-400">
+            کاربر {{ authStore.user?.first_name || authStore.user?.username || 'کاربر' }} به روتین یار
+            خوش آمدید.
+          </p>
+        </div>
 
-      <section class="app-card mt-10 p-5 sm:p-6">
+        <div
+          v-if="routineStore.routines.length > 0"
+          class="rounded-xl border border-slate-800 bg-slate-800/40 px-4 py-3 sm:min-w-[260px]"
+        >
+          <div class="flex items-center justify-between gap-4 text-xs">
+            <span class="text-slate-400">پیشرفت امروز</span>
+            <span class="font-bold text-white tabular-nums">
+              {{ toPersianDigits(completedTodayCount) }} از {{ toPersianDigits(routineStore.routines.length) }} روتین
+            </span>
+          </div>
+          <div class="mt-2 h-2 overflow-hidden rounded-full bg-slate-800">
+            <div
+              class="h-full rounded-full bg-gradient-to-l from-emerald-500 to-blue-500 transition-all duration-300"
+              :style="{ width: `${todayProgressPercent}%` }"
+            />
+          </div>
+          <p v-if="quotaSummary" class="mt-2 text-[11px] text-slate-400 tabular-nums">
+            {{ quotaSummary }}
+          </p>
+        </div>
+      </div>
+
+      <!-- Admin shortcut banner -->
+      <div
+        v-if="authStore.user?.role === 'admin'"
+        class="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-violet-500/40 bg-violet-500/10 p-4 sm:p-5"
+      >
+        <div>
+          <h2 class="text-base font-bold text-white">پنل مدیریت روتین یار</h2>
+          <p class="mt-1 text-xs text-slate-300">
+            مدیریت کاربران، پلن‌ها، درخواست‌های منتور و گزارش‌های سامانه
+          </p>
+        </div>
+        <RouterLink
+          to="/admin"
+          class="rounded-lg bg-violet-600 px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-violet-500 focus:outline-none focus:ring-2 focus:ring-violet-400/70"
+        >
+          ورود به پنل مدیریت
+        </RouterLink>
+      </div>
+
+      <!-- System Broadcasts (not a section>ul>li so template/routine selectors stay clean) -->
+      <div
+        v-if="systemStore.visibleBroadcasts.length > 0"
+        data-test="system-broadcasts"
+        class="mt-6 space-y-2.5"
+      >
+        <div
+          v-for="item in systemStore.visibleBroadcasts"
+          :key="item.id"
+          role="region"
+          :aria-label="item.title"
+          class="flex items-start justify-between gap-3 rounded-xl border border-blue-500/35 bg-blue-500/10 px-4 py-3"
+        >
+          <div class="min-w-0">
+            <p class="text-sm font-bold text-white">{{ item.title }}</p>
+            <p class="mt-1 text-xs leading-6 text-slate-300">{{ item.body }}</p>
+          </div>
+          <button
+            type="button"
+            class="shrink-0 rounded-md border border-slate-600 px-2.5 py-1 text-xs text-slate-300 transition-colors hover:bg-slate-700/50 focus:outline-none focus:ring-2 focus:ring-slate-400/60"
+            @click="systemStore.dismissBroadcast(item.id)"
+          >
+            بستن
+          </button>
+        </div>
+      </div>
+
+      <!-- My Routines -->
+      <section class="mt-8 rounded-2xl border border-slate-800 bg-slate-800/40 p-5 sm:p-6">
         <div class="flex flex-wrap items-center justify-between gap-4">
-          <h2 class="app-heading text-xl font-semibold">روتین‌های من</h2>
+          <div>
+            <h2 class="text-xl font-semibold text-white">روتین‌های من</h2>
+            <p class="mt-0.5 text-xs text-slate-400">
+              هر روز با یک کلیک انجام روتین را ثبت کنید و زنجیره تداوم خود را بسازید.
+            </p>
+          </div>
           <button
             v-if="!showCreateForm"
             type="button"
-            class="app-btn app-btn--primary"
+            class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-400/70"
             @click="openCreateForm"
           >
             + روتین جدید
           </button>
         </div>
 
-        <p v-if="errorMessage" role="alert" class="app-alert app-alert--error mt-4">
+        <p
+          v-if="errorMessage"
+          role="alert"
+          class="mt-4 rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-2 text-sm text-red-200"
+        >
           {{ errorMessage }}
         </p>
 
-        <p v-if="routineStore.routines.length === 0" class="app-muted mt-5 text-sm">
+        <p v-if="routineStore.routines.length === 0" class="mt-5 text-sm text-slate-400">
           هنوز هیچ روتینی نساخته‌اید
         </p>
 
         <ul v-else class="mt-5 grid gap-4 sm:grid-cols-2">
-          <li v-for="routine in routineStore.routines" :key="routine.id" class="app-item p-4">
-            <form v-if="editingId === routine.id" class="space-y-3" @submit.prevent="handleUpdate">
+          <li
+            v-for="routine in routineStore.routines"
+            :key="routine.id"
+            class="rounded-xl border p-4 transition-colors"
+            :class="
+              routine.checked_in_today
+                ? 'border-emerald-500/45 bg-emerald-500/5'
+                : 'border-slate-700 bg-slate-900/70'
+            "
+          >
+            <form
+              v-if="editingId === routine.id"
+              class="space-y-3"
+              @submit.prevent="handleUpdate"
+            >
               <div>
                 <label
                   :for="`routine-edit-title-${routine.id}`"
-                  class="app-label mb-1 block text-sm font-medium"
+                  class="mb-1 block text-sm font-medium text-slate-200"
                 >
                   عنوان
                 </label>
@@ -52,13 +146,13 @@
                   :id="`routine-edit-title-${routine.id}`"
                   v-model="editTitle"
                   type="text"
-                  class="app-input"
+                  class="w-full rounded-lg border border-slate-600 bg-slate-800 px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-blue-500/60"
                 />
               </div>
               <div>
                 <label
                   :for="`routine-edit-description-${routine.id}`"
-                  class="app-label mb-1 block text-sm font-medium"
+                  class="mb-1 block text-sm font-medium text-slate-200"
                 >
                   توضیحات
                 </label>
@@ -66,14 +160,19 @@
                   :id="`routine-edit-description-${routine.id}`"
                   v-model="editDescription"
                   rows="2"
-                  class="app-input"
+                  class="w-full rounded-lg border border-slate-600 bg-slate-800 px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-blue-500/60"
                 ></textarea>
               </div>
               <div class="flex gap-2">
-                <button type="submit" class="app-btn app-btn--primary app-btn--sm">ذخیره</button>
+                <button
+                  type="submit"
+                  class="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-bold text-white transition-colors hover:bg-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-400/70"
+                >
+                  ذخیره
+                </button>
                 <button
                   type="button"
-                  class="app-btn app-btn--ghost app-btn--sm"
+                  class="rounded-md border border-slate-600 px-3 py-1.5 text-xs font-medium text-slate-300 transition-colors hover:bg-slate-700/50 focus:outline-none focus:ring-2 focus:ring-slate-400/60"
                   @click="cancelEdit"
                 >
                   انصراف
@@ -82,57 +181,115 @@
             </form>
 
             <template v-else>
-              <h3 class="app-heading font-semibold">{{ routine.title }}</h3>
-              <p v-if="routine.description" class="app-muted mt-1 text-sm">
-                {{ routine.description }}
-              </p>
-              <div class="mt-4 flex gap-2">
+              <div class="flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                  <h3 class="font-semibold text-white">{{ routine.title }}</h3>
+                  <p v-if="routine.description" class="mt-1 text-sm text-slate-400">
+                    {{ routine.description }}
+                  </p>
+                </div>
                 <button
                   type="button"
-                  class="app-btn app-btn--ghost app-btn--sm"
-                  @click="startEdit(routine)"
+                  class="shrink-0 rounded-lg px-3 py-1.5 text-xs font-bold transition-colors focus:outline-none focus:ring-2"
+                  :class="
+                    routine.checked_in_today
+                      ? 'bg-emerald-600 text-white hover:bg-emerald-500 focus:ring-emerald-400/70'
+                      : 'border border-emerald-500/50 text-emerald-300 hover:bg-emerald-500/15 focus:ring-emerald-400/60'
+                  "
+                  :disabled="togglingId === routine.id"
+                  @click="toggleCheckIn(routine)"
                 >
-                  ویرایش
+                  {{ routine.checked_in_today ? 'تکمیل شد' : 'تیک امروز' }}
                 </button>
-                <button
-                  type="button"
-                  class="app-btn app-btn--danger app-btn--sm"
-                  @click="handleDelete(routine.id)"
-                >
-                  حذف
-                </button>
+              </div>
+
+              <div class="mt-3 flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800/80">
+                <div class="text-xs text-slate-400 tabular-nums">
+                  <span>زنجیره: {{ toPersianDigits(routine.streak ?? 0) }} روز</span>
+                  <span class="mx-1.5 text-slate-600">·</span>
+                  <span>کل ثبت‌ها: {{ toPersianDigits(routine.total_checkins ?? 0) }}</span>
+                </div>
+                <div class="flex gap-2">
+                  <button
+                    type="button"
+                    class="rounded-md border border-blue-500/50 px-3 py-1.5 text-xs font-medium text-blue-300 transition-colors hover:bg-blue-500/10 focus:outline-none focus:ring-2 focus:ring-blue-400/60"
+                    @click="startEdit(routine)"
+                  >
+                    ویرایش
+                  </button>
+                  <button
+                    type="button"
+                    class="rounded-md border border-red-500/50 px-3 py-1.5 text-xs font-medium text-red-300 transition-colors hover:bg-red-500/10 focus:outline-none focus:ring-2 focus:ring-red-400/60"
+                    @click="handleDelete(routine.id)"
+                  >
+                    حذف
+                  </button>
+                </div>
               </div>
             </template>
           </li>
         </ul>
 
-        <form v-if="showCreateForm" class="app-item mt-5 space-y-4 p-4" @submit.prevent="handleCreate">
+        <form
+          v-if="showCreateForm"
+          class="mt-5 space-y-4 rounded-xl border border-slate-700 bg-slate-900/70 p-4"
+          @submit.prevent="handleCreate"
+        >
           <div>
-            <label for="routine-title" class="app-label mb-1 block text-sm font-medium">
+            <label for="routine-title" class="mb-1 block text-sm font-medium text-slate-200">
               عنوان
             </label>
-            <input id="routine-title" v-model="newTitle" type="text" class="app-input" />
+            <input
+              id="routine-title"
+              v-model="newTitle"
+              type="text"
+              class="w-full rounded-lg border border-slate-600 bg-slate-800 px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-blue-500/60"
+            />
           </div>
           <div>
-            <label for="routine-description" class="app-label mb-1 block text-sm font-medium">
+            <label for="routine-description" class="mb-1 block text-sm font-medium text-slate-200">
               توضیحات
             </label>
             <textarea
               id="routine-description"
               v-model="newDescription"
               rows="2"
-              class="app-input"
+              class="w-full rounded-lg border border-slate-600 bg-slate-800 px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-blue-500/60"
             ></textarea>
           </div>
-          <button type="submit" class="app-btn app-btn--primary">ذخیره</button>
+          <div class="flex gap-2">
+            <button
+              type="submit"
+              class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-400/70"
+            >
+              ذخیره
+            </button>
+            <button
+              type="button"
+              class="rounded-lg border border-slate-600 px-4 py-2 text-sm font-medium text-slate-300 transition-colors hover:bg-slate-700/50 focus:outline-none focus:ring-2 focus:ring-slate-400/60"
+              @click="showCreateForm = false"
+            >
+              انصراف
+            </button>
+          </div>
         </form>
       </section>
 
-      <section v-if="templateStore.templates.length > 0" class="app-card mt-10 p-5 sm:p-6">
-        <h2 class="app-heading text-xl font-semibold">قالب‌های آماده</h2>
-        <p class="app-muted mt-1 text-sm">قالب‌هایی که مدیر برای شما منتشر کرده است.</p>
+      <!-- Templates -->
+      <section
+        v-if="templateStore.templates.length > 0"
+        class="mt-10 rounded-2xl border border-slate-800 bg-slate-800/40 p-5 sm:p-6"
+      >
+        <h2 class="text-xl font-semibold text-white">قالب‌های آماده</h2>
+        <p class="mt-1 text-sm text-slate-400">
+          قالب‌هایی که مدیر برای شروع سریع‌تر شما منتشر کرده است.
+        </p>
 
-        <p v-if="templateNotice" role="status" class="app-alert app-alert--success mt-4">
+        <p
+          v-if="templateNotice"
+          role="status"
+          class="mt-4 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-200"
+        >
           {{ templateNotice }}
         </p>
 
@@ -140,32 +297,29 @@
           <li
             v-for="template in templateStore.templates"
             :key="template.id"
-            class="app-item p-4"
+            class="rounded-xl border border-slate-700 bg-slate-900/70 p-4"
           >
-            <div class="flex flex-wrap items-start justify-between gap-2">
-              <h3 class="app-heading font-semibold">{{ template.title }}</h3>
-              <span v-if="template.category" class="app-pill">
-                {{ template.category }}
-              </span>
-            </div>
-            <p v-if="template.description" class="app-muted mt-1 text-sm">
+            <h3 class="font-semibold text-white">{{ template.title }}</h3>
+            <p v-if="template.description" class="mt-1 text-sm text-slate-400">
               {{ template.description }}
             </p>
             <div class="mt-3 flex flex-wrap items-center justify-between gap-2">
-              <p v-if="template.duration_days" class="app-muted text-xs">
-                {{ toPersianDigits(template.duration_days) }} روز
+              <p v-if="template.category || template.duration_days" class="text-xs text-slate-400 tabular-nums">
+                <span v-if="template.category" class="font-medium text-violet-300">{{ template.category }}</span>
+                <span v-if="template.category && template.duration_days" class="mx-1.5 text-slate-600">·</span>
+                <span v-if="template.duration_days">{{ toPersianDigits(template.duration_days) }} روز</span>
               </p>
 
               <span
                 v-if="templateStore.isAdopted(template.id)"
-                class="app-pill app-pill--success"
+                class="text-xs font-bold text-emerald-300"
               >
                 فعال شد
               </span>
               <button
                 v-else
                 type="button"
-                class="app-btn app-btn--primary app-btn--sm"
+                class="rounded-lg bg-violet-600 px-3 py-1.5 text-xs font-bold text-white transition-colors hover:bg-violet-500 focus:outline-none focus:ring-2 focus:ring-violet-400/70 disabled:cursor-not-allowed disabled:opacity-60"
                 :disabled="templateStore.isLoading"
                 @click="useTemplate(template.title, template.id)"
               >
@@ -179,48 +333,48 @@
       <section
         v-if="templateStore.adoptions.length > 0"
         data-test="used-templates"
-        class="app-card mt-10 p-5 sm:p-6"
+        class="mt-10 rounded-2xl border border-slate-800 bg-slate-800/40 p-5 sm:p-6"
       >
-        <h2 class="app-heading text-xl font-semibold">قالب‌های استفاده‌شده</h2>
-        <p class="app-muted mt-1 text-sm">
+        <h2 class="text-xl font-semibold text-white">قالب‌های استفاده‌شده</h2>
+        <p class="mt-1 text-sm text-slate-400">
           هر قالب استفاده‌شده یک روتین در «روتین‌های من» ساخته است.
         </p>
 
-        <ul class="app-list mt-4 text-sm">
+        <ul class="mt-4 divide-y divide-slate-700/70">
           <li
             v-for="adoption in templateStore.adoptions"
             :key="adoption.id"
-            class="flex flex-wrap items-center justify-between gap-2"
+            class="flex flex-wrap items-center justify-between gap-2 py-2 text-sm"
           >
-            <span class="app-heading font-medium">{{ adoption.template_title }}</span>
-            <span class="app-muted text-xs">فعال‌شده در {{ formatDate(adoption.created_at) }}</span>
+            <span class="font-medium text-slate-200">{{ adoption.template_title }}</span>
+            <span class="text-xs text-slate-400">فعال‌شده در {{ formatDate(adoption.created_at) }}</span>
           </li>
         </ul>
       </section>
 
       <section class="mt-10">
-        <h2 class="app-heading text-xl font-semibold">ابزارهای من</h2>
+        <h2 class="text-xl font-semibold text-white">ابزارهای من</h2>
         <div class="mt-4 grid gap-4 sm:grid-cols-3">
           <RouterLink
             to="/checklist"
-            class="app-card app-card--link p-5 focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500/60"
+            class="rounded-2xl border border-slate-800 bg-slate-800/40 p-5 transition-colors hover:border-blue-500/60 hover:bg-slate-800/70 focus:outline-none focus:ring-2 focus:ring-blue-500/60"
           >
-            <h3 class="app-heading font-semibold">چک‌لیست</h3>
-            <p class="app-muted mt-1 text-sm">کارهای روزانه را تیک بزن.</p>
+            <h3 class="font-semibold text-white">چک‌لیست</h3>
+            <p class="mt-1 text-sm text-slate-400">کارهای روزانه را تیک بزن.</p>
           </RouterLink>
           <RouterLink
             to="/calendar"
-            class="app-card app-card--link p-5 focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500/60"
+            class="rounded-2xl border border-slate-800 bg-slate-800/40 p-5 transition-colors hover:border-blue-500/60 hover:bg-slate-800/70 focus:outline-none focus:ring-2 focus:ring-blue-500/60"
           >
-            <h3 class="app-heading font-semibold">تقویم</h3>
-            <p class="app-muted mt-1 text-sm">رویدادهای ماه را ببین.</p>
+            <h3 class="font-semibold text-white">تقویم</h3>
+            <p class="mt-1 text-sm text-slate-400">رویدادهای ماه را ببین.</p>
           </RouterLink>
           <RouterLink
             to="/notes"
-            class="app-card app-card--link p-5 focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500/60"
+            class="rounded-2xl border border-slate-800 bg-slate-800/40 p-5 transition-colors hover:border-blue-500/60 hover:bg-slate-800/70 focus:outline-none focus:ring-2 focus:ring-blue-500/60"
           >
-            <h3 class="app-heading font-semibold">یادداشت‌ها</h3>
-            <p class="app-muted mt-1 text-sm">ایده‌ها را ثبت کن.</p>
+            <h3 class="font-semibold text-white">یادداشت‌ها</h3>
+            <p class="mt-1 text-sm text-slate-400">ایده‌ها را ثبت کن.</p>
           </RouterLink>
         </div>
       </section>
@@ -231,11 +385,14 @@
 
       <section
         v-else-if="authStore.user?.role === 'mentor'"
-        class="app-card mt-10 p-5 sm:p-6"
+        class="mt-10 rounded-2xl border border-slate-800 bg-slate-800/40 p-5 sm:p-6"
       >
-        <h2 class="app-heading text-xl font-semibold">مربی/مشاور</h2>
-        <p class="app-muted mt-2 text-sm">به میز کار مربی بروید.</p>
-        <RouterLink to="/mentor" class="app-btn app-btn--primary mt-4">
+        <h2 class="text-xl font-semibold text-white">مربی/مشاور</h2>
+        <p class="mt-2 text-sm text-slate-400">به میز کار مربی بروید.</p>
+        <RouterLink
+          to="/mentor"
+          class="mt-4 inline-block rounded-lg bg-blue-600 px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-400/70"
+        >
           میز کار مربی
         </RouterLink>
       </section>
@@ -248,23 +405,21 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import BottomNav from '@/components/BottomNav.vue';
+import BrandLogo from '@/components/BrandLogo.vue';
 import MentorApplicationSection from '@/components/MentorApplicationSection.vue';
 import MentorSection from '@/components/MentorSection.vue';
-import { appThemeStyle } from '@/shared/appTheme';
-import { useTheme } from '@/shared/theme';
+import { ApiError } from '@/shared/api/client';
+import { getPersianError } from '@/shared/utils/errors';
 import { formatDate, toPersianDigits } from '@/shared/utils/format';
 import { useAuthStore } from '@/stores/auth';
 import { useRoutineStore, type Routine } from '@/stores/routine';
+import { useSystemStore } from '@/stores/system';
 import { useTemplateStore } from '@/stores/templates';
 
 const authStore = useAuthStore();
 const routineStore = useRoutineStore();
+const systemStore = useSystemStore();
 const templateStore = useTemplateStore();
-
-// Same palette as the admin panel, so the dashboard follows the shared day/night
-// switch (F-042).
-const { theme } = useTheme();
-const themeStyle = computed(() => appThemeStyle(theme.value));
 
 const showCreateForm = ref(false);
 const newTitle = ref('');
@@ -272,8 +427,28 @@ const newDescription = ref('');
 const editingId = ref<string | null>(null);
 const editTitle = ref('');
 const editDescription = ref('');
+const togglingId = ref<string | null>(null);
 const errorMessage = ref('');
 const templateNotice = ref('');
+
+const completedTodayCount = computed(
+  () => routineStore.routines.filter((r) => r.checked_in_today).length,
+);
+
+const todayProgressPercent = computed(() => {
+  const total = routineStore.routines.length;
+  if (total === 0) return 0;
+  return Math.round((completedTodayCount.value / total) * 100);
+});
+
+const quotaSummary = computed(() => {
+  const overview = systemStore.planOverview;
+  if (!overview?.current_plan) return '';
+  if (overview.current_plan.max_routines === null) {
+    return `${overview.current_plan.name}: روتین نامحدود`;
+  }
+  return `${overview.current_plan.name}: ${toPersianDigits(routineStore.routines.length)} از ${toPersianDigits(overview.current_plan.max_routines)} روتین مجاز`;
+});
 
 async function loadRoutines(): Promise<void> {
   try {
@@ -299,6 +474,30 @@ async function loadAdoptions(): Promise<void> {
   }
 }
 
+async function loadSystemExtras(): Promise<void> {
+  try {
+    await Promise.all([systemStore.fetchBroadcasts(), systemStore.fetchPlanOverview()]);
+  } catch {
+    // Announcements and plan summary are supplementary.
+  }
+}
+
+async function toggleCheckIn(routine: Routine): Promise<void> {
+  togglingId.value = routine.id;
+  errorMessage.value = '';
+  try {
+    if (routine.checked_in_today) {
+      await routineStore.uncheckInRoutine(routine.id);
+    } else {
+      await routineStore.checkInRoutine(routine.id);
+    }
+  } catch {
+    errorMessage.value = 'ثبت وضعیت امروز ناموفق بود.';
+  } finally {
+    togglingId.value = null;
+  }
+}
+
 async function useTemplate(title: string, templateId: string): Promise<void> {
   templateNotice.value = '';
   errorMessage.value = '';
@@ -308,8 +507,11 @@ async function useTemplate(title: string, templateId: string): Promise<void> {
     templateNotice.value = `قالب «${title}» برای شما فعال شد.`;
     // The server created a routine from the template; show it straight away.
     await routineStore.fetchRoutines();
-  } catch {
-    errorMessage.value = 'فعال‌سازی قالب ناموفق بود.';
+  } catch (error) {
+    errorMessage.value =
+      error instanceof ApiError && error.code === 'PLAN_LIMIT_REACHED'
+        ? getPersianError(error.code)
+        : 'فعال‌سازی قالب ناموفق بود.';
   }
 }
 
@@ -317,6 +519,7 @@ onMounted(() => {
   void loadRoutines();
   void loadTemplates();
   void loadAdoptions();
+  void loadSystemExtras();
 });
 
 function openCreateForm(): void {
@@ -339,8 +542,11 @@ async function handleCreate(): Promise<void> {
     await routineStore.createRoutine(title, newDescription.value.trim() || null);
     showCreateForm.value = false;
     errorMessage.value = '';
-  } catch {
-    errorMessage.value = 'ذخیره روتین ناموفق بود.';
+  } catch (error) {
+    errorMessage.value =
+      error instanceof ApiError && error.code === 'PLAN_LIMIT_REACHED'
+        ? getPersianError(error.code)
+        : 'ذخیره روتین ناموفق بود.';
   }
 }
 

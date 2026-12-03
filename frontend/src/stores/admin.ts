@@ -7,6 +7,7 @@ export interface DailyActivityPoint {
   date: string;
   signups: number;
   routines: number;
+  checkins?: number;
   active_users: number;
 }
 
@@ -14,7 +15,11 @@ export interface DashboardData {
   total_users: number;
   active_users: number;
   banned_users: number;
+  pro_users?: number;
   total_routines: number;
+  today_checkins?: number;
+  total_checkins?: number;
+  completion_rate?: number;
   total_mentors: number;
   pending_mentor_requests: number;
   total_mentor_programs: number;
@@ -34,11 +39,51 @@ export interface AdminUser {
   last_name: string | null;
   phone_number: string | null;
   role: 'user' | 'mentor' | 'admin';
+  plan_code?: 'free' | 'pro';
   timezone: string;
   is_active: boolean;
   is_banned: boolean;
   created_at: string;
   routines_count: number;
+  active_mentor_name?: string | null;
+}
+
+export interface AdminUserRoutineSummary {
+  id: string;
+  title: string;
+  description: string | null;
+  checked_in_today: boolean;
+  streak: number;
+  total_checkins: number;
+  created_at: string;
+}
+
+export interface AdminUserDetail {
+  user: AdminUser;
+  routines: AdminUserRoutineSummary[];
+  mentor: { id: string; name: string; headline: string | null } | null;
+}
+
+export interface SubscriptionPlan {
+  id: string;
+  code: 'free' | 'pro';
+  name: string;
+  description: string;
+  price_monthly_toman: number;
+  max_routines: number | null;
+  mentor_access: boolean;
+  is_active: boolean;
+  subscribers_count: number;
+  updated_at: string;
+}
+
+export interface SubscriptionPlanPayload {
+  name: string;
+  description: string;
+  price_monthly_toman: number;
+  max_routines: number | null;
+  mentor_access: boolean;
+  is_active: boolean;
 }
 
 export interface AdminMentor {
@@ -60,6 +105,7 @@ export interface ConversationSummary {
   mentor_email: string;
   messages_count: number;
   last_message_at: string | null;
+  has_active_grant?: boolean;
 }
 
 export interface AdminMessage {
@@ -77,6 +123,7 @@ export interface RoutineTemplate {
   category: string | null;
   duration_days: number | null;
   is_published: boolean;
+  adoptions_count?: number;
   created_at: string;
   updated_at: string;
 }
@@ -152,6 +199,7 @@ export const useAdminStore = defineStore('admin', {
     conversations: [] as ConversationSummary[],
     templates: [] as RoutineTemplate[],
     categories: [] as HabitCategory[],
+    plans: [] as SubscriptionPlan[],
     broadcasts: [] as Broadcast[],
     logs: [] as SystemLog[],
     logsTotal: 0,
@@ -185,6 +233,17 @@ export const useAdminStore = defineStore('admin', {
       } finally {
         this.isLoading = false;
       }
+    },
+
+    async fetchUserDetail(userId: string): Promise<AdminUserDetail> {
+      return apiRequest<AdminUserDetail>(`/api/v1/admin/users/${userId}`);
+    },
+
+    async setUserPlan(userId: string, planCode: 'free' | 'pro'): Promise<AdminUser> {
+      return apiRequest<AdminUser>(`/api/v1/admin/users/${userId}/plan`, {
+        method: 'POST',
+        body: { plan_code: planCode },
+      });
     },
 
     async setUserBanned(userId: string, value: boolean): Promise<void> {
@@ -227,6 +286,13 @@ export const useAdminStore = defineStore('admin', {
 
     async assignMentor(userId: string, mentorId: string): Promise<void> {
       await apiRequest('/api/v1/admin/mentors/assign', {
+        method: 'POST',
+        body: { user_id: userId, mentor_id: mentorId },
+      });
+    },
+
+    async unassignMentor(userId: string, mentorId: string): Promise<void> {
+      await apiRequest('/api/v1/admin/mentors/unassign', {
         method: 'POST',
         body: { user_id: userId, mentor_id: mentorId },
       });
@@ -303,6 +369,20 @@ export const useAdminStore = defineStore('admin', {
       await apiRequest(`/api/v1/admin/categories/${id}`, { method: 'DELETE' });
     },
 
+    async fetchPlans(): Promise<void> {
+      this.isLoading = true;
+      try {
+        const response = await apiRequest<ListResponse<SubscriptionPlan>>('/api/v1/admin/plans');
+        this.plans = response.items;
+      } finally {
+        this.isLoading = false;
+      }
+    },
+
+    async updatePlan(id: string, payload: SubscriptionPlanPayload): Promise<void> {
+      await apiRequest(`/api/v1/admin/plans/${id}`, { method: 'PUT', body: payload });
+    },
+
     async fetchBroadcasts(): Promise<void> {
       this.isLoading = true;
       try {
@@ -315,10 +395,10 @@ export const useAdminStore = defineStore('admin', {
       }
     },
 
-    async createBroadcast(title: string, body: string): Promise<void> {
+    async createBroadcast(title: string, body: string, audience = 'all'): Promise<void> {
       await apiRequest('/api/v1/admin/broadcasts', {
         method: 'POST',
-        body: { title, body },
+        body: { title, body, audience },
       });
     },
 

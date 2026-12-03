@@ -139,6 +139,8 @@
 
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
+import { ApiError } from '@/shared/api/client';
+import { getPersianError } from '@/shared/utils/errors';
 import { useAuthStore } from '@/stores/auth';
 import { useMentorStore } from '@/stores/mentor';
 import { useRoutineStore } from '@/stores/routine';
@@ -191,8 +193,11 @@ async function handleSelect(mentorId: string): Promise<void> {
     await mentorStore.selectMentor(mentorId);
     await mentorStore.fetchMessages(mentorId);
     await mentorStore.fetchPrograms();
-  } catch {
-    errorMessage.value = 'انتخاب مربی ناموفق بود.';
+  } catch (error) {
+    errorMessage.value =
+      error instanceof ApiError && error.code === 'MENTOR_PLAN_REQUIRED'
+        ? getPersianError(error.code)
+        : 'انتخاب مربی ناموفق بود.';
   }
 }
 
@@ -228,8 +233,11 @@ async function handleAdopt(programId: string): Promise<void> {
   try {
     await mentorStore.adoptProgram(programId);
     await routineStore.fetchRoutines();
-  } catch {
-    errorMessage.value = 'افزودن برنامه به روتین‌ها ناموفق بود.';
+  } catch (error) {
+    errorMessage.value =
+      error instanceof ApiError && error.code === 'PLAN_LIMIT_REACHED'
+        ? getPersianError(error.code)
+        : 'افزودن برنامه به روتین‌ها ناموفق بود.';
   }
 }
 

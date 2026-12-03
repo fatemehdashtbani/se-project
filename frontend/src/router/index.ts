@@ -6,6 +6,7 @@ import AdminHome from '@/views/admin/AdminHome.vue';
 import AdminUsers from '@/views/admin/AdminUsers.vue';
 import AdminMentors from '@/views/admin/AdminMentors.vue';
 import AdminContent from '@/views/admin/AdminContent.vue';
+import AdminPlans from '@/views/admin/AdminPlans.vue';
 import AdminSystem from '@/views/admin/AdminSystem.vue';
 import ForbiddenPage from '@/views/ForbiddenPage.vue';
 import { useAuthStore, type UserRole } from '@/stores/auth';
@@ -108,6 +109,12 @@ const router = createRouter({
           meta: { title: 'مدیریت محتوا و روتین‌ها' },
         },
         {
+          path: 'plans',
+          name: 'admin-plans',
+          component: AdminPlans,
+          meta: { title: 'پلن‌ها و اشتراک‌ها' },
+        },
+        {
           path: 'system',
           name: 'admin-system',
           component: AdminSystem,
@@ -115,7 +122,6 @@ const router = createRouter({
         },
         // Older links stay valid after the sections were consolidated.
         { path: 'mentor-applications', redirect: '/admin/mentors' },
-        { path: 'plans', redirect: '/admin/content' },
       ],
     },
   ],

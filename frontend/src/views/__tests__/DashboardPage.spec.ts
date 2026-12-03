@@ -14,9 +14,12 @@ import type { Routine } from '@/stores/routine';
 const {
   authStore,
   routineStore,
+  systemStore,
   mentorApplicationStore,
   templateStore,
   fetchRoutinesMock,
+  checkInRoutineMock,
+  uncheckInRoutineMock,
   fetchApplicationMock,
   fetchTemplatesMock,
   adoptTemplateMock,
@@ -27,10 +30,23 @@ const {
 } = vi.hoisted(() => {
   return {
     fetchRoutinesMock: vi.fn(),
+    checkInRoutineMock: vi.fn(),
+    uncheckInRoutineMock: vi.fn(),
     fetchApplicationMock: vi.fn(),
     fetchTemplatesMock: vi.fn(),
     adoptTemplateMock: vi.fn(),
     fetchAdoptionsMock: vi.fn(),
+    systemStore: {
+      broadcasts: [] as { id: string; title: string; body: string; audience: string; created_at: string }[],
+      visibleBroadcasts: [] as { id: string; title: string; body: string; audience: string; created_at: string }[],
+      planOverview: null as null | {
+        current_plan: { name: string; max_routines: number | null; mentor_access: boolean; description: string } | null;
+        active_routines_count: number;
+      },
+      fetchBroadcasts: vi.fn(),
+      fetchPlanOverview: vi.fn(),
+      dismissBroadcast: vi.fn(),
+    },
     templateStore: {
       templates: [] as {
         id: string;
@@ -93,6 +109,8 @@ const {
       fetchRoutines: vi.fn(),
       createRoutine: vi.fn(),
       updateRoutine: vi.fn(),
+      checkInRoutine: vi.fn(),
+      uncheckInRoutine: vi.fn(),
       deleteRoutine: vi.fn(),
     },
   };
@@ -104,6 +122,10 @@ vi.mock('@/stores/auth', () => ({
 
 vi.mock('@/stores/routine', () => ({
   useRoutineStore: () => routineStore,
+}));
+
+vi.mock('@/stores/system', () => ({
+  useSystemStore: () => systemStore,
 }));
 
 vi.mock('@/stores/mentorApplication', () => ({
@@ -154,13 +176,22 @@ function findButton(wrapper: VueWrapper, text: string): DOMWrapper<Element> {
 describe('DashboardPage (F-023, F-026, F-005)', () => {
   beforeEach(() => {
     fetchRoutinesMock.mockReset().mockResolvedValue(undefined);
+    checkInRoutineMock.mockReset().mockResolvedValue(ROUTINE);
+    uncheckInRoutineMock.mockReset().mockResolvedValue(ROUTINE);
     createRoutineMock.mockReset().mockResolvedValue(undefined);
     updateRoutineMock.mockReset().mockResolvedValue(undefined);
     deleteRoutineMock.mockReset().mockResolvedValue(undefined);
     routineStore.fetchRoutines = fetchRoutinesMock;
     routineStore.createRoutine = createRoutineMock;
     routineStore.updateRoutine = updateRoutineMock;
+    routineStore.checkInRoutine = checkInRoutineMock;
+    routineStore.uncheckInRoutine = uncheckInRoutineMock;
     routineStore.deleteRoutine = deleteRoutineMock;
+    systemStore.visibleBroadcasts = [];
+    systemStore.planOverview = null;
+    systemStore.fetchBroadcasts.mockReset().mockResolvedValue(undefined);
+    systemStore.fetchPlanOverview.mockReset().mockResolvedValue(undefined);
+    systemStore.dismissBroadcast.mockReset();
     fetchApplicationMock.mockReset().mockResolvedValue(undefined);
     mentorApplicationStore.fetchMine = fetchApplicationMock;
     mentorApplicationStore.application = null;
@@ -204,13 +235,6 @@ describe('DashboardPage (F-023, F-026, F-005)', () => {
     expect(wrapper.text()).not.toContain('به\u200cزودی');
   });
 
-  it('greets a mentor by the mentor label', () => {
-    authStore.user = { ...SIGNED_IN_USER, role: 'mentor' as UserRole };
-    const wrapper = mountPage();
-
-    expect(wrapper.text()).toContain('مربی سارا به روتین یار خوش آمدید.');
-  });
-
   it('falls back to the username, then to «کاربر»', () => {
     authStore.user = { ...SIGNED_IN_USER, first_name: null };
     expect(mountPage().text()).toContain('کاربر sara_ahmadi به روتین یار خوش آمدید');
@@ -231,13 +255,11 @@ describe('DashboardPage (F-023, F-026, F-005)', () => {
     expect(wrapper.find('[aria-label="پروفایل"]').exists()).toBe(false);
   });
 
-  it('paints the shell and top bar with the shared panel palette', () => {
+  it('uses a dark background for the shell and top bar', () => {
     const wrapper = mountPage();
 
-    const shell = wrapper.get('div');
-    expect(shell.classes()).toContain('app-shell');
-    expect(shell.attributes('style')).toContain('--panel-bg');
-    expect(wrapper.get('header').classes()).toContain('app-header');
+    expect(wrapper.get('div').classes()).toContain('bg-slate-900');
+    expect(wrapper.get('header').classes()).toContain('bg-slate-900');
   });
 
   it('links the mentor collaboration button to the application page', () => {
@@ -490,5 +512,32 @@ describe('DashboardPage (F-023, F-026, F-005)', () => {
 
     expect(createRoutineMock).not.toHaveBeenCalled();
     expect(wrapper.text()).toContain('عنوان روتین الزامی است.');
+  });
+
+  it('toggles today check-in for a routine', async () => {
+    routineStore.routines = [{ ...ROUTINE, checked_in_today: false, streak: 2, total_checkins: 5 }];
+    const wrapper = mountPage();
+
+    await findButton(wrapper, 'تیک امروز').trigger('click');
+    await flushPromises();
+
+    expect(checkInRoutineMock).toHaveBeenCalledWith(ROUTINE.id);
+  });
+
+  it('renders dismissible system broadcasts when present', async () => {
+    systemStore.visibleBroadcasts = [
+      {
+        id: 'b-1',
+        title: 'به‌روزرسانی جدید',
+        body: 'امکان ثبت تیک روزانه اضافه شد.',
+        audience: 'all',
+        created_at: '2026-12-01T10:00:00Z',
+      },
+    ];
+    const wrapper = mountPage();
+
+    expect(wrapper.get('[data-test="system-broadcasts"]').text()).toContain('به‌روزرسانی جدید');
+    await wrapper.get('[data-test="system-broadcasts"] button').trigger('click');
+    expect(systemStore.dismissBroadcast).toHaveBeenCalledWith('b-1');
   });
 });

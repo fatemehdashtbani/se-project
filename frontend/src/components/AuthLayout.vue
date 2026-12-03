@@ -1,72 +1,42 @@
 <template>
-  <div
-    dir="rtl"
-    class="auth-shell app-shell flex min-h-screen flex-col lg:h-screen lg:flex-row lg:overflow-hidden"
-    :style="themeStyle"
-  >
-    <!-- A full-width banner on phones that shows the whole artwork (its own
-         aspect ratio, never cropped) and stays pinned while the login sheet
-         scrolls over it; on laptops the right two thirds of the page, filled
-         at full height. -->
-    <div
-      data-test="auth-artwork"
-      class="sticky top-0 z-[1] w-full shrink-0 overflow-hidden lg:h-screen lg:w-2/3"
-    >
+  <div dir="rtl" class="min-h-screen bg-slate-900 text-slate-100 lg:grid lg:grid-cols-2">
+    <!-- First child, so RTL places the artwork on the right at desktop width.
+         On mobile the picture is pinned to the top of the viewport at its own
+         aspect ratio, so all of it stays visible and scrolling the form never
+         moves it; the form rises from the bottom as a sheet over its lower edge. -->
+    <div class="pointer-events-none fixed inset-x-0 top-0 lg:relative lg:inset-auto lg:h-auto lg:min-h-screen">
       <img
-        src="/login-bg.webp"
+        src="/login-bg.png"
         alt=""
-        class="block h-auto w-full lg:h-full lg:w-full lg:object-cover lg:object-center"
+        class="block w-full lg:absolute lg:inset-0 lg:h-full lg:object-cover"
+      />
+      <div
+        class="absolute inset-0 bg-gradient-to-t from-slate-900 via-slate-900/15 to-transparent lg:from-slate-900/85 lg:via-slate-900/25"
       />
       <p
-        class="absolute inset-x-0 bottom-5 hidden px-4 text-center text-sm font-medium text-white/95 [text-shadow:0_2px_10px_rgba(2,6,23,0.85)] lg:block"
+        class="absolute inset-x-0 top-6 p-4 text-center text-sm font-medium text-white/95 [text-shadow:0_2px_10px_rgba(2,6,23,0.85)] lg:bottom-0 lg:top-auto lg:p-10 lg:text-right lg:text-base"
       >
         عادت‌های کوچک، تغییرات بزرگ
       </p>
-
-      <!-- Phones only: a soft blur over the bottom of the artwork so its lower
-           edge dissolves instead of ending in a hard cut, while the sharp
-           banner stays pinned above the scrolling sheet. -->
-      <div
-        data-test="auth-fade"
-        aria-hidden="true"
-        class="pointer-events-none absolute inset-x-0 bottom-0 h-2/5 lg:hidden"
-        style="backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); mask-image: linear-gradient(to top, #000 0%, transparent 100%); -webkit-mask-image: linear-gradient(to top, #000 0%, transparent 100%)"
-      ></div>
     </div>
 
-    <!-- Phones only: a fixed, blurred copy of the artwork fills the page behind
-         the glass login sheet, so the area under the card is a soft focus of
-         the same picture while the sharp banner stays pinned above it. -->
     <div
-      data-test="auth-blur"
-      aria-hidden="true"
-      class="pointer-events-none fixed inset-0 z-0 overflow-hidden lg:hidden"
-    >
-      <img
-        src="/login-bg.webp"
-        alt=""
-        class="h-full w-full scale-110 object-cover blur-xl"
-      />
-      <div class="absolute inset-0 bg-slate-950/35"></div>
-    </div>
-
-    <!-- Docked under the banner on phones; the left third of the page on
-         laptops, where the login sheet becomes an inset card. -->
-    <div
-      data-test="auth-form-column"
-      class="relative z-10 flex w-full flex-1 flex-col lg:h-screen lg:w-1/3 lg:flex-none lg:overflow-y-auto lg:p-3"
+      class="relative z-10 flex min-h-screen items-end justify-center px-4 pb-6 pt-[58vw] lg:items-center lg:py-10"
     >
       <div
-        class="auth-panel auth-sheet relative mx-auto flex w-full max-w-md flex-1 flex-col px-5 pb-5 pt-6 sm:px-7 lg:m-auto lg:min-h-[calc(100vh-1.5rem)] lg:max-w-none lg:flex-none lg:justify-center lg:px-8 lg:py-8"
+        class="w-full max-w-md rounded-3xl border border-slate-700/60 bg-slate-900/95 px-5 pb-8 pt-7 shadow-2xl backdrop-blur sm:px-7 lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none lg:backdrop-blur-none"
       >
-        <header class="mb-6 text-center">
-          <p class="app-heading text-2xl font-extrabold tracking-tight">روتین یار</p>
-          <p class="app-muted mt-1.5 text-xs">همیار روزانه‌ی عادت‌ها و روتین‌ها</p>
+        <header class="mb-8 text-center">
+          <div class="flex justify-center">
+            <BrandLogo size="lg" :show-wordmark="false" />
+          </div>
+          <p class="mt-3 text-3xl font-extrabold tracking-tight text-white">روتین یار</p>
+          <p class="mt-2 text-sm text-slate-400">همیار روزانه‌ی عادت‌ها و روتین‌ها</p>
         </header>
 
-        <div v-if="title" class="mb-5 text-center">
-          <h1 class="app-heading text-xl font-bold lg:text-2xl">{{ title }}</h1>
-          <p v-if="subtitle" class="app-muted mt-1 text-xs lg:mt-2 lg:text-sm">{{ subtitle }}</p>
+        <div v-if="title" class="mb-6 text-center">
+          <h1 class="text-2xl font-bold text-white">{{ title }}</h1>
+          <p v-if="subtitle" class="mt-2 text-sm text-slate-400">{{ subtitle }}</p>
         </div>
 
         <slot />
@@ -76,15 +46,10 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
-import { appThemeStyle } from '@/shared/appTheme';
-import { useTheme } from '@/shared/theme';
+import BrandLogo from '@/components/BrandLogo.vue';
 
 defineProps<{
   title?: string;
   subtitle?: string;
 }>();
-
-const { theme } = useTheme();
-const themeStyle = computed(() => appThemeStyle(theme.value));
 </script>
