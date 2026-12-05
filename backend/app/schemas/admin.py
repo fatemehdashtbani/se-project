@@ -49,6 +49,10 @@ class AdminDashboardResponse(BaseModel):
     total_templates: int
     total_categories: int
     total_broadcasts: int
+    # Subscription and check-in counters (F-043).
+    pro_users: int = 0
+    total_checkins: int = 0
+    today_checkins: int = 0
     activity: list[DailyActivityPoint]
 
 
@@ -62,11 +66,13 @@ class AdminUserResponse(BaseModel):
     last_name: str | None
     phone_number: str | None
     role: str
+    plan_code: str = "free"
     timezone: str
     is_active: bool
     is_banned: bool
     created_at: datetime
     routines_count: int
+    active_mentor_name: str | None = None
 
 
 class AdminUserListResponse(BaseModel):
@@ -74,6 +80,34 @@ class AdminUserListResponse(BaseModel):
 
     items: list[AdminUserResponse]
     total: int
+
+
+class AdminUserRoutineSummary(BaseModel):
+    """One routine shown in an administrator's user-detail drawer."""
+
+    id: uuid.UUID
+    title: str
+    description: str | None
+    checked_in_today: bool
+    streak: int
+    total_checkins: int
+    created_at: datetime
+
+
+class AdminMentorRef(BaseModel):
+    """The mentor currently paired with the inspected account."""
+
+    id: uuid.UUID
+    name: str
+    headline: str | None
+
+
+class AdminUserDetailResponse(BaseModel):
+    """An account, its routines and its active mentorship."""
+
+    user: AdminUserResponse
+    routines: list[AdminUserRoutineSummary]
+    mentor: AdminMentorRef | None
 
 
 class AccountFlagRequest(BaseModel):

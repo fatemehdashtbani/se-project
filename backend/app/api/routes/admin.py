@@ -7,15 +7,18 @@ from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies import require_role
-from app.infrastructure.db.models import User
+from app.infrastructure.db.models import SubscriptionPlan, User
 from app.infrastructure.db.session import get_session
 from app.schemas.admin import (
     AccountFlagRequest,
     AdminDashboardResponse,
     AdminMentorListResponse,
+    AdminMentorRef,
     AdminMessageResponse,
+    AdminUserDetailResponse,
     AdminUserListResponse,
     AdminUserResponse,
+    AdminUserRoutineSummary,
     BroadcastCreate,
     BroadcastListResponse,
     BroadcastResponse,
@@ -34,7 +37,14 @@ from app.schemas.admin import (
     TemplateUpdate,
     TemporaryPasswordResponse,
 )
+from app.schemas.plan import (
+    AdminPlanListResponse,
+    AdminPlanResponse,
+    AdminPlanUpdate,
+    UserPlanChangeRequest,
+)
 from app.services import admin as admin_service
+from app.services import plans as plan_service
 from app.services.admin import list_users as service_list_users
 
 router = APIRouter(prefix="/api/v1/admin", tags=["admin"])
@@ -53,11 +63,28 @@ def _user_response(user: User, routines_count: int) -> AdminUserResponse:
         last_name=user.last_name,
         phone_number=user.phone_number,
         role=user.role,
+        plan_code=user.plan_code,
         timezone=user.timezone,
         is_active=user.is_active,
         is_banned=user.is_banned,
         created_at=user.created_at,
         routines_count=routines_count,
+    )
+
+
+def _plan_response(plan: SubscriptionPlan, subscribers_count: int) -> AdminPlanResponse:
+    """Map a plan row plus its subscriber count to the admin schema."""
+    return AdminPlanResponse(
+        id=plan.id,
+        code=plan.code,
+        name=plan.name,
+        description=plan.description,
+        price_monthly_toman=plan.price_monthly_toman,
+        max_routines=plan.max_routines,
+        mentor_access=plan.mentor_access,
+        is_active=plan.is_active,
+        subscribers_count=subscribers_count,
+        updated_at=plan.updated_at,
     )
 
 
@@ -91,6 +118,37 @@ async def read_users(
     return AdminUserListResponse(
         items=[_user_response(user, count) for user, count in rows],
         total=total,
+    )
+
+
+@router.get("/users/{user_id}", response_model=AdminUserDetailResponse)
+async def read_user_detail(
+    user_id: uuid.UUID, admin: AdminDep, session: SessionDep
+) -> AdminUserDetailResponse:
+    """Return one account with its routines, stats and active mentor (F-043)."""
+    detail = await admin_service.get_user_detail(session, user_id)
+    routines = detail["routines"]
+    mentor = detail["mentor"]
+    return AdminUserDetailResponse(
+        user=_user_response(detail["user"], len(routines)),
+        routines=[AdminUserRoutineSummary(**item) for item in routines],
+        mentor=AdminMentorRef(**mentor) if mentor is not None else None,
+    )
+
+
+@router.post("/users/{user_id}/plan", response_model=AdminUserResponse)
+async def change_user_plan(
+    user_id: uuid.UUID,
+    payload: UserPlanChangeRequest,
+    admin: AdminDep,
+    session: SessionDep,
+) -> AdminUserResponse:
+    """Move an account onto another subscription plan (audited)."""
+    user = await plan_service.set_user_plan(
+        session, admin, user_id, payload.plan_code
+    )
+    return _user_response(
+        user, await plan_service.count_active_routines(session, user)
     )
 
 
@@ -153,6 +211,47 @@ async def assign_mentor(
     """Assign a mentor to a user."""
     await admin_service.assign_mentor(
         session, admin, user_id=payload.user_id, mentor_id=payload.mentor_id
+    )
+
+
+@router.post("/mentors/unassign", status_code=status.HTTP_204_NO_CONTENT)
+async def unassign_mentor(
+    payload: MentorAssignmentRequest, admin: AdminDep, session: SessionDep
+) -> None:
+    """End an active mentor/client pairing (audited)."""
+    await admin_service.unassign_mentor(
+        session, admin, user_id=payload.user_id, mentor_id=payload.mentor_id
+    )
+
+
+@router.get("/plans", response_model=AdminPlanListResponse)
+async def read_plans(
+    admin: AdminDep, session: SessionDep
+) -> AdminPlanListResponse:
+    """List every subscription tier with its subscriber count."""
+    rows = await plan_service.list_plans(session)
+    items = [
+        _plan_response(
+            plan, await plan_service.count_subscribers(session, plan.code)
+        )
+        for plan in rows
+    ]
+    return AdminPlanListResponse(items=items, total=len(items))
+
+
+@router.put("/plans/{plan_id}", response_model=AdminPlanResponse)
+async def update_plan(
+    plan_id: uuid.UUID,
+    payload: AdminPlanUpdate,
+    admin: AdminDep,
+    session: SessionDep,
+) -> AdminPlanResponse:
+    """Update the supplied fields of one subscription tier (audited)."""
+    plan = await plan_service.update_plan(
+        session, admin, plan_id, payload.model_dump(exclude_unset=True)
+    )
+    return _plan_response(
+        plan, await plan_service.count_subscribers(session, plan.code)
     )
 
 

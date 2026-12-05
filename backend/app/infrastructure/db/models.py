@@ -56,6 +56,12 @@ class User(Base):
     timezone: Mapped[str] = mapped_column(
         String(64), nullable=False, default="UTC", server_default="UTC"
     )
+    # Catalogue code of the account's subscription (F-043). Kept as a plain
+    # string so renaming or removing a plan row can never orphan an account;
+    # the plan service validates the code against the catalogue.
+    plan_code: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="free", server_default="free"
+    )
     # Profile fields collected by the redesigned registration form. They stay
     # nullable so accounts created before this feature remain valid.
     username: Mapped[str | None] = mapped_column(
@@ -464,6 +470,81 @@ class CalendarEvent(Base):
     )
 
     user: Mapped[User] = relationship(back_populates="calendar_events")
+
+
+class SubscriptionPlan(Base):
+    """An administrable subscription tier (F-043, ADR-0009).
+
+    ``max_routines = NULL`` means unlimited, and ``mentor_access`` records
+    whether the tier grants mentor collaboration.
+    """
+
+    __tablename__ = "subscription_plans"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    code: Mapped[str] = mapped_column(
+        String(20), unique=True, index=True, nullable=False
+    )
+    name: Mapped[str] = mapped_column(String(80), nullable=False)
+    description: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    price_monthly_toman: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0"
+    )
+    max_routines: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    mentor_access: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=false()
+    )
+    is_active: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default=true()
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now(),
+        onupdate=func.now(),
+    )
+
+
+class RoutineCheckIn(Base):
+    """One completed day of one routine (F-043, ADR-0003).
+
+    ``local_date`` is derived from the user's IANA time zone at check-in time and
+    that zone is snapshotted on the row, so a later zone change never rewrites
+    history. The unique pair is the database-level guarantee that a routine is
+    checked in at most once per local calendar day.
+    """
+
+    __tablename__ = "routine_check_ins"
+    __table_args__ = (
+        UniqueConstraint(
+            "routine_id", "local_date", name="uq_routine_check_ins_routine_day"
+        ),
+        Index("ix_routine_check_ins_user_date", "user_id", "local_date"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    routine_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("routines.id", ondelete="CASCADE"),
+        index=True,
+        nullable=False,
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        index=True,
+        nullable=False,
+    )
+    local_date: Mapped[date] = mapped_column(Date, nullable=False)
+    # The zone used to derive ``local_date``, kept verbatim for auditability.
+    timezone: Mapped[str] = mapped_column(String(64), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
 
 
 class HabitCategory(Base):

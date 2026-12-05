@@ -81,7 +81,14 @@ async def test_create_returns_the_new_routine(client: AsyncClient) -> None:
         "is_active",
         "created_at",
         "updated_at",
+        # Completion figures added in F-043; a new routine has none yet.
+        "checked_in_today",
+        "streak",
+        "total_checkins",
     }
+    assert body["checked_in_today"] is False
+    assert body["streak"] == 0
+    assert body["total_checkins"] == 0
     assert body["title"] == "Morning run"
     assert body["description"] == "5 km"
     assert body["is_active"] is True

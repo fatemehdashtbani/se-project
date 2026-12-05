@@ -27,10 +27,12 @@ from app.infrastructure.db.models import (
     Note,
     RefreshToken,
     Routine,
+    RoutineCheckIn,
     RoutineTemplate,
     SystemLog,
     User,
 )
+from app.services.checkins import stats_for_routines
 
 ACTIVITY_DAYS = 14
 
@@ -173,6 +175,11 @@ async def get_dashboard(session: AsyncSession) -> dict[str, Any]:
     total_templates = await _count(session, RoutineTemplate)
     total_categories = await _count(session, HabitCategory)
     total_broadcasts = await _count(session, Broadcast)
+    pro_users = await _count(session, User, User.plan_code == "pro")
+    total_checkins = await _count(session, RoutineCheckIn)
+    today_checkins = await _count(
+        session, RoutineCheckIn, RoutineCheckIn.local_date == today
+    )
 
     signup_rows = (
         await session.execute(
@@ -231,6 +238,9 @@ async def get_dashboard(session: AsyncSession) -> dict[str, Any]:
         "total_templates": total_templates,
         "total_categories": total_categories,
         "total_broadcasts": total_broadcasts,
+        "pro_users": pro_users,
+        "total_checkins": total_checkins,
+        "today_checkins": today_checkins,
         "activity": activity,
     }
 
@@ -503,6 +513,107 @@ async def assign_mentor(
         event="mentor.assigned",
         message=(
             f"{display_name(admin)} assigned mentor {mentor.email} to {user.email}"
+        ),
+        actor_id=admin.id,
+    )
+    await session.commit()
+
+
+async def get_user_detail(
+    session: AsyncSession, user_id: uuid.UUID
+) -> dict[str, Any]:
+    """Return one account with its live routines, stats and active mentor."""
+    user = await session.get(User, user_id)
+    if user is None:
+        raise AdminUserNotFoundError
+
+    routines = list(
+        (
+            await session.scalars(
+                select(Routine)
+                .where(Routine.user_id == user.id, Routine.deleted_at.is_(None))
+                .order_by(Routine.created_at, Routine.id)
+            )
+        ).all()
+    )
+    stats = await stats_for_routines(session, user, [routine.id for routine in routines])
+
+    mentor_row = (
+        await session.execute(
+            select(User, MentorProfile)
+            .join(MentorGrant, MentorGrant.mentor_id == User.id)
+            .outerjoin(MentorProfile, MentorProfile.user_id == User.id)
+            .where(
+                MentorGrant.user_id == user.id,
+                MentorGrant.revoked_at.is_(None),
+            )
+            .order_by(MentorGrant.granted_at.desc(), MentorGrant.id)
+            .limit(1)
+        )
+    ).first()
+
+    mentor = None
+    if mentor_row is not None:
+        mentor_user, profile = mentor_row
+        mentor = {
+            "id": mentor_user.id,
+            "name": display_name(mentor_user),
+            "headline": profile.headline if profile is not None else None,
+        }
+
+    return {
+        "user": user,
+        "routines": [
+            {
+                "id": routine.id,
+                "title": routine.title,
+                "description": routine.description,
+                "checked_in_today": stats[routine.id].checked_in_today,
+                "streak": stats[routine.id].streak,
+                "total_checkins": stats[routine.id].total_checkins,
+                "created_at": routine.created_at,
+            }
+            for routine in routines
+        ],
+        "mentor": mentor,
+    }
+
+
+async def unassign_mentor(
+    session: AsyncSession,
+    admin: User,
+    *,
+    user_id: uuid.UUID,
+    mentor_id: uuid.UUID,
+) -> None:
+    """End an active mentor/client pairing and audit it.
+
+    Idempotent: revoking a pairing that is already inactive is accepted so the
+    admin table cannot fail on a stale row.
+    """
+    user = await _get_account(session, user_id)
+    mentor = await session.get(User, mentor_id)
+    if mentor is None:
+        raise AdminUserNotFoundError
+
+    await session.execute(
+        update(MentorGrant)
+        .where(
+            MentorGrant.user_id == user.id,
+            MentorGrant.mentor_id == mentor.id,
+            MentorGrant.revoked_at.is_(None),
+        )
+        .values(revoked_at=datetime.now(UTC))
+        .execution_options(synchronize_session=False)
+    )
+
+    await record_log(
+        session,
+        level="audit",
+        event="mentor.unassigned",
+        message=(
+            f"{display_name(admin)} ended mentorship of {mentor.email} "
+            f"for {user.email}"
         ),
         actor_id=admin.id,
     )

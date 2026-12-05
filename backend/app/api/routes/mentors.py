@@ -1,5 +1,6 @@
 """Mentor directory and consent routes (F-035). HTTP concerns only."""
 
+import uuid
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, status
@@ -16,10 +17,13 @@ from app.schemas.mentor import (
     MentorSummary,
     SelectedMentorResponse,
 )
+from app.schemas.routine import RoutineListResponse, RoutineResponse
+from app.services import checkins
 from app.services.mentors import (
     display_name,
     get_profile,
     get_selected_mentor,
+    list_client_routines,
     list_clients,
     list_mentors,
     revoke_selected_mentor,
@@ -106,3 +110,27 @@ async def list_own_clients(
         for client in clients
     ]
     return MentorClientListResponse(items=items, total=len(items))
+
+
+@router.get("/clients/{client_id}/routines", response_model=RoutineListResponse)
+async def read_client_routines(
+    client_id: uuid.UUID, mentor: MentorDep, session: SessionDep
+) -> RoutineListResponse:
+    """Return a consenting client's routines, with their completion figures."""
+    client, routines = await list_client_routines(session, mentor, client_id)
+    stats = await checkins.stats_for_routines(
+        session, client, [routine.id for routine in routines]
+    )
+    return RoutineListResponse(
+        items=[
+            RoutineResponse.model_validate(routine).model_copy(
+                update={
+                    "checked_in_today": stats[routine.id].checked_in_today,
+                    "streak": stats[routine.id].streak,
+                    "total_checkins": stats[routine.id].total_checkins,
+                }
+            )
+            for routine in routines
+        ],
+        total=len(routines),
+    )

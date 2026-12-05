@@ -88,6 +88,10 @@ class RoutineResponse(BaseModel):
     is_active: bool
     created_at: datetime
     updated_at: datetime
+    # Completion figures computed in the user's stored time zone (F-043).
+    checked_in_today: bool = False
+    streak: int = 0
+    total_checkins: int = 0
 
 
 class RoutineListResponse(BaseModel):

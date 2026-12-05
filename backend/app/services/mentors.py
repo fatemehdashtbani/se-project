@@ -185,6 +185,34 @@ async def list_clients(session: AsyncSession, mentor: User) -> list[User]:
     return list(rows)
 
 
+async def list_client_routines(
+    session: AsyncSession, mentor: User, client_id: uuid.UUID
+) -> tuple[User, list[Routine]]:
+    """Return a consenting client and their live routines (F-043).
+
+    The grant is re-checked on every call, so revocation blocks the mentor's
+    very next request (ADR-0007).
+    """
+    client = await session.get(User, client_id)
+    if (
+        client is None
+        or client.id == mentor.id
+        or await _active_grant(session, client.id, mentor.id) is None
+    ):
+        raise MentorAccessDeniedError
+
+    routines = list(
+        (
+            await session.scalars(
+                select(Routine)
+                .where(Routine.user_id == client.id, Routine.deleted_at.is_(None))
+                .order_by(Routine.created_at, Routine.id)
+            )
+        ).all()
+    )
+    return client, routines
+
+
 async def _resolve_pair(
     session: AsyncSession,
     actor: User,
