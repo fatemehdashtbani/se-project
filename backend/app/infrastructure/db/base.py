@@ -1,4 +1,7 @@
-﻿from sqlalchemy.orm import DeclarativeBase
+"""Declarative base shared by all ORM models."""
+
+from sqlalchemy.orm import DeclarativeBase
+
 
 class Base(DeclarativeBase):
-    pass
+    """Base class for SQLAlchemy 2.x typed mappings."""

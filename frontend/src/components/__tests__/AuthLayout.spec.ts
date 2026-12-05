@@ -9,91 +9,106 @@ function mountLayout() {
   });
 }
 
-describe('AuthLayout (F-042)', () => {
-  it('paints the shell with the shared panel palette', () => {
-    const wrapper = mountLayout();
+function classesOf(element: Element): string[] {
+  return element.className.split(/\s+/).filter(Boolean);
+}
 
-    const shell = wrapper.get('div');
-    expect(shell.classes()).toContain('app-shell');
-    expect(shell.attributes('style')).toContain('--panel-bg');
-    expect(shell.attributes('style')).toContain('--panel-accent');
-  });
+function layoutParts(wrapper: ReturnType<typeof mountLayout>) {
+  const shell = wrapper.element as HTMLElement;
+  const artwork = shell.children[0] as HTMLElement;
+  const formColumn = shell.children[1] as HTMLElement;
+  const card = formColumn.children[0] as HTMLElement;
+  return { shell, artwork, formColumn, card };
+}
 
-  it('stacks the banner above the form on phones and splits the page on laptops', () => {
-    const wrapper = mountLayout();
+describe('AuthLayout', () => {
+  it('paints the shell with the rebrand slate palette and RTL direction', () => {
+    const { shell } = layoutParts(mountLayout());
 
-    const artwork = wrapper.get('[data-test="auth-artwork"]');
-    const formColumn = wrapper.get('[data-test="auth-form-column"]');
-
-    expect(artwork.classes()).toEqual(expect.arrayContaining(['w-full']));
-    expect(artwork.classes()).toEqual(expect.arrayContaining(['lg:w-2/3', 'lg:h-screen']));
-    expect(formColumn.classes()).toEqual(expect.arrayContaining(['lg:w-1/3', 'lg:h-screen']));
-    // The artwork comes first, so the right-to-left page puts it on the right.
-    expect(wrapper.get('div').element.firstElementChild).toBe(artwork.element);
-  });
-
-  it('shows the whole artwork on phones and fills its column on laptops', () => {
-    const wrapper = mountLayout();
-
-    const artwork = wrapper.get('[data-test="auth-artwork"] img');
-
-    expect(artwork.attributes('src')).toBe('/login-bg.webp');
-    // Phones keep the picture's own ratio, so the top of the artwork is never cut.
-    expect(artwork.classes()).toEqual(expect.arrayContaining(['h-auto', 'w-full']));
-    expect(artwork.classes()).not.toContain('object-cover');
-    expect(artwork.classes()).toEqual(expect.arrayContaining(['lg:h-full', 'lg:object-cover']));
-  });
-
-  it('pins the banner on phones so only the login sheet scrolls', () => {
-    const wrapper = mountLayout();
-
-    const artwork = wrapper.get('[data-test="auth-artwork"]');
-    const formColumn = wrapper.get('[data-test="auth-form-column"]');
-
-    // Sticky, not relative, so the artwork holds its place in the viewport.
-    expect(artwork.classes()).toEqual(expect.arrayContaining(['sticky', 'top-0']));
-    expect(artwork.classes()).not.toContain('relative');
-    // The sheet rides above the pinned picture as it scrolls up.
-    expect(formColumn.classes()).toContain('z-10');
-  });
-
-  it('docks one login sheet under the banner and keeps the card on top', () => {
-    const wrapper = mountLayout();
-
-    const card = wrapper.get('.auth-panel');
-
-    expect(card.classes()).toContain('relative');
-    expect(card.classes()).toContain('auth-sheet');
-  });
-
-  it('softens the artwork behind the phone sheet with a fixed blurred copy', () => {
-    const wrapper = mountLayout();
-
-    const blur = wrapper.get('[data-test="auth-blur"]');
-
-    // It is pinned to the viewport and sits under the sheet (which is glass on
-    // phones), above the shell but below the sharp sticky banner.
-    expect(blur.classes()).toEqual(
-      expect.arrayContaining(['fixed', 'inset-0', 'lg:hidden', 'pointer-events-none']),
+    expect(shell.getAttribute('dir')).toBe('rtl');
+    expect(classesOf(shell)).toEqual(
+      expect.arrayContaining(['min-h-screen', 'bg-slate-900', 'text-slate-100']),
     );
-    expect(blur.attributes('aria-hidden')).toBe('true');
-    expect(blur.get('img').classes()).toEqual(expect.arrayContaining(['object-cover', 'blur-xl']));
-    expect(wrapper.get('[data-test="auth-artwork"]').classes()).toContain('z-[1]');
+    // Two columns on laptops, a single stacked column on phones.
+    expect(classesOf(shell)).toEqual(expect.arrayContaining(['lg:grid', 'lg:grid-cols-2']));
+    expect(classesOf(shell)).not.toContain('app-shell');
+  });
+
+  it('puts the artwork first so RTL renders it on the right at desktop width', () => {
+    const { shell, artwork, formColumn } = layoutParts(mountLayout());
+
+    expect(shell.children).toHaveLength(2);
+    expect(artwork.querySelector('img')?.getAttribute('src')).toBe('/login-bg.webp');
+    expect(formColumn.querySelector('form')).not.toBeNull();
+  });
+
+  it('pins the artwork on phones so only the login sheet scrolls', () => {
+    const { artwork } = layoutParts(mountLayout());
+
+    // Fixed to the viewport on phones, a normal column on laptops.
+    expect(classesOf(artwork)).toEqual(
+      expect.arrayContaining(['fixed', 'inset-x-0', 'top-0', 'pointer-events-none']),
+    );
+    expect(classesOf(artwork)).toContain('lg:relative');
+  });
+
+  it('keeps the whole picture visible on phones and fills its column on laptops', () => {
+    const { artwork } = layoutParts(mountLayout());
+    const picture = artwork.querySelector('img') as HTMLImageElement;
+
+    expect(picture.getAttribute('src')).toBe('/login-bg.webp');
+    expect(picture.getAttribute('alt')).toBe('');
+    // Phones keep the picture's own ratio, so the top of the artwork is never cut.
+    expect(classesOf(picture)).toEqual(expect.arrayContaining(['block', 'w-full']));
+    expect(classesOf(picture)).not.toContain('object-cover');
+    expect(classesOf(picture)).toEqual(
+      expect.arrayContaining(['lg:absolute', 'lg:inset-0', 'lg:h-full', 'lg:object-cover']),
+    );
+  });
+
+  it('rises the login sheet above the pinned banner', () => {
+    const { formColumn } = layoutParts(mountLayout());
+
+    expect(classesOf(formColumn)).toEqual(
+      expect.arrayContaining(['relative', 'z-10', 'min-h-screen', 'items-end']),
+    );
+    // Centered vertically only from laptop width up.
+    expect(classesOf(formColumn)).toContain('lg:items-center');
+  });
+
+  it('renders the login card as a glass sheet on phones and borderless on laptops', () => {
+    const { card } = layoutParts(mountLayout());
+
+    expect(classesOf(card)).toEqual(
+      expect.arrayContaining([
+        'bg-slate-900/95',
+        'backdrop-blur',
+        'rounded-3xl',
+        'border-slate-700/60',
+      ]),
+    );
+    expect(classesOf(card)).toEqual(
+      expect.arrayContaining(['lg:bg-transparent', 'lg:border-0', 'lg:shadow-none']),
+    );
+    expect(card.querySelector('form')).not.toBeNull();
   });
 
   it('keeps the brand, the auth heading and the form on the card', () => {
     const wrapper = mountLayout();
 
     expect(wrapper.text()).toContain('روتین یار');
-    expect(wrapper.text()).toContain('ورود به حساب');
+    expect(wrapper.text()).toContain('همیار روزانه‌ی عادت‌ها و روتین‌ها');
     expect(wrapper.text()).toContain('عادت‌های کوچک، تغییرات بزرگ');
-    expect(wrapper.get('.auth-panel').find('form').exists()).toBe(true);
+    expect(wrapper.text()).toContain('ورود به حساب');
+    expect(wrapper.text()).toContain('برای مدیریت روتین های خود وارد شوید');
+    expect(wrapper.findAll('form')).toHaveLength(1);
   });
 
   it('renders no title block when the page supplies none', () => {
     const wrapper = mount(AuthLayout, { slots: { default: '<div />' } });
 
     expect(wrapper.find('h1').exists()).toBe(false);
+    expect(wrapper.text()).toContain('روتین یار');
     expect(wrapper.text()).toContain('عادت‌های کوچک، تغییرات بزرگ');
   });
 });
