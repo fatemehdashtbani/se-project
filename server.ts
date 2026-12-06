@@ -43,6 +43,7 @@ async function startServer(): Promise<void> {
       root: path.resolve(__dirname, 'frontend'),
       server: {
         middlewareMode: true,
+        allowedHosts: true,
         hmr: false,
       },
       appType: 'spa',
