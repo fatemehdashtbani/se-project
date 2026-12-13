@@ -1,6 +1,6 @@
 <template>
-  <div dir="rtl" class="min-h-screen bg-slate-900 text-slate-100">
-    <header class="border-b border-slate-800 bg-slate-900">
+  <div dir="rtl" class="app-shell min-h-screen bg-slate-900 text-slate-100" :style="themeStyle">
+    <header class="app-header border-b border-slate-800 bg-slate-900">
       <div class="mx-auto flex max-w-5xl items-center justify-between gap-3 py-4 ps-4 pe-16 sm:ps-6 sm:pe-20 xl:pe-6">
         <BrandLogo size="sm" class="shrink-0" />
         <span class="min-w-0 truncate text-[11px] font-medium text-slate-400 sm:text-xs">
@@ -21,22 +21,28 @@
         </div>
 
         <div
-          v-if="routineStore.routines.length > 0"
+          v-if="routineStore.routines.length > 0 || quotaSummary"
           class="rounded-xl border border-slate-800 bg-slate-800/40 px-4 py-3 sm:min-w-[260px]"
         >
-          <div class="flex items-center justify-between gap-4 text-xs">
-            <span class="text-slate-400">پیشرفت امروز</span>
-            <span class="font-bold text-white tabular-nums">
-              {{ toPersianDigits(completedTodayCount) }} از {{ toPersianDigits(routineStore.routines.length) }} روتین
-            </span>
-          </div>
-          <div class="mt-2 h-2 overflow-hidden rounded-full bg-slate-800">
-            <div
-              class="h-full rounded-full bg-gradient-to-l from-emerald-500 to-blue-500 transition-all duration-300"
-              :style="{ width: `${todayProgressPercent}%` }"
-            />
-          </div>
-          <p v-if="quotaSummary" class="mt-2 text-[11px] text-slate-400 tabular-nums">
+          <template v-if="routineStore.routines.length > 0">
+            <div class="flex items-center justify-between gap-4 text-xs">
+              <span class="text-slate-400">پیشرفت امروز</span>
+              <span class="font-bold text-white tabular-nums">
+                {{ toPersianDigits(completedTodayCount) }} از {{ toPersianDigits(routineStore.routines.length) }} روتین
+              </span>
+            </div>
+            <div class="mt-2 h-2 overflow-hidden rounded-full bg-slate-800">
+              <div
+                class="h-full rounded-full bg-gradient-to-l from-emerald-500 to-violet-500 transition-all duration-300"
+                :style="{ width: `${todayProgressPercent}%` }"
+              />
+            </div>
+          </template>
+          <p
+            v-if="quotaSummary"
+            :class="routineStore.routines.length > 0 ? 'mt-2' : ''"
+            class="text-[11px] text-slate-400 tabular-nums"
+          >
             {{ quotaSummary }}
           </p>
         </div>
@@ -119,10 +125,33 @@
           هنوز هیچ روتینی نساخته‌اید
         </p>
 
-        <ul v-else class="mt-5 grid gap-4 sm:grid-cols-2">
-          <li
-            v-for="routine in routineStore.routines"
-            :key="routine.id"
+        <template v-else>
+          <div class="mt-4 flex flex-wrap gap-2" role="group" aria-label="فیلتر روتین‌ها">
+            <button
+              v-for="tab in ROUTINE_FILTERS"
+              :key="tab.value"
+              type="button"
+              :aria-pressed="routineFilter === tab.value"
+              class="rounded-lg border px-3 py-1 text-xs font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-violet-400/60"
+              :class="
+                routineFilter === tab.value
+                  ? 'border-violet-500/60 bg-violet-500/15 text-white'
+                  : 'border-slate-700 text-slate-400 hover:text-slate-200'
+              "
+              @click="routineFilter = tab.value"
+            >
+              {{ tab.label }}
+            </button>
+          </div>
+
+          <p v-if="filteredRoutines.length === 0" class="mt-4 text-sm text-slate-400">
+            روتینی در این وضعیت یافت نشد.
+          </p>
+
+          <ul v-else class="mt-5 grid gap-4 sm:grid-cols-2">
+            <li
+              v-for="routine in filteredRoutines"
+              :key="routine.id"
             class="rounded-xl border p-4 transition-colors"
             :class="
               routine.checked_in_today
@@ -229,6 +258,7 @@
             </template>
           </li>
         </ul>
+        </template>
 
         <form
           v-if="showCreateForm"
@@ -357,24 +387,33 @@
         <div class="mt-4 grid gap-4 sm:grid-cols-3">
           <RouterLink
             to="/checklist"
-            class="rounded-2xl border border-slate-800 bg-slate-800/40 p-5 transition-colors hover:border-blue-500/60 hover:bg-slate-800/70 focus:outline-none focus:ring-2 focus:ring-blue-500/60"
+            class="rounded-2xl border border-slate-800 bg-slate-800/40 p-5 transition-colors hover:border-violet-500/60 hover:bg-slate-800/70 focus:outline-none focus:ring-2 focus:ring-violet-500/60"
           >
-            <h3 class="font-semibold text-white">چک‌لیست</h3>
-            <p class="mt-1 text-sm text-slate-400">کارهای روزانه را تیک بزن.</p>
+            <div class="flex items-center gap-2.5">
+              <ChecklistIcon class="h-5 w-5 text-violet-300" />
+              <h3 class="font-semibold text-white">چک‌لیست</h3>
+            </div>
+            <p class="mt-1.5 text-sm text-slate-400">کارهای روزانه را تیک بزن.</p>
           </RouterLink>
           <RouterLink
             to="/calendar"
-            class="rounded-2xl border border-slate-800 bg-slate-800/40 p-5 transition-colors hover:border-blue-500/60 hover:bg-slate-800/70 focus:outline-none focus:ring-2 focus:ring-blue-500/60"
+            class="rounded-2xl border border-slate-800 bg-slate-800/40 p-5 transition-colors hover:border-violet-500/60 hover:bg-slate-800/70 focus:outline-none focus:ring-2 focus:ring-violet-500/60"
           >
-            <h3 class="font-semibold text-white">تقویم</h3>
-            <p class="mt-1 text-sm text-slate-400">رویدادهای ماه را ببین.</p>
+            <div class="flex items-center gap-2.5">
+              <CalendarIcon class="h-5 w-5 text-violet-300" />
+              <h3 class="font-semibold text-white">تقویم</h3>
+            </div>
+            <p class="mt-1.5 text-sm text-slate-400">رویدادهای ماه را ببین.</p>
           </RouterLink>
           <RouterLink
             to="/notes"
-            class="rounded-2xl border border-slate-800 bg-slate-800/40 p-5 transition-colors hover:border-blue-500/60 hover:bg-slate-800/70 focus:outline-none focus:ring-2 focus:ring-blue-500/60"
+            class="rounded-2xl border border-slate-800 bg-slate-800/40 p-5 transition-colors hover:border-violet-500/60 hover:bg-slate-800/70 focus:outline-none focus:ring-2 focus:ring-violet-500/60"
           >
-            <h3 class="font-semibold text-white">یادداشت‌ها</h3>
-            <p class="mt-1 text-sm text-slate-400">ایده‌ها را ثبت کن.</p>
+            <div class="flex items-center gap-2.5">
+              <NoteIcon class="h-5 w-5 text-violet-300" />
+              <h3 class="font-semibold text-white">یادداشت‌ها</h3>
+            </div>
+            <p class="mt-1.5 text-sm text-slate-400">ایده‌ها را ثبت کن.</p>
           </RouterLink>
         </div>
       </section>
@@ -406,9 +445,14 @@
 import { computed, onMounted, ref } from 'vue';
 import BottomNav from '@/components/BottomNav.vue';
 import BrandLogo from '@/components/BrandLogo.vue';
+import CalendarIcon from '@/components/icons/CalendarIcon.vue';
+import ChecklistIcon from '@/components/icons/ChecklistIcon.vue';
+import NoteIcon from '@/components/icons/NoteIcon.vue';
 import MentorApplicationSection from '@/components/MentorApplicationSection.vue';
 import MentorSection from '@/components/MentorSection.vue';
 import { ApiError } from '@/shared/api/client';
+import { appThemeStyle } from '@/shared/appTheme';
+import { useTheme } from '@/shared/theme';
 import { getPersianError } from '@/shared/utils/errors';
 import { formatDate, toPersianDigits } from '@/shared/utils/format';
 import { useAuthStore } from '@/stores/auth';
@@ -416,11 +460,23 @@ import { useRoutineStore, type Routine } from '@/stores/routine';
 import { useSystemStore } from '@/stores/system';
 import { useTemplateStore } from '@/stores/templates';
 
+type RoutineFilter = 'all' | 'pending' | 'done';
+
+const ROUTINE_FILTERS: ReadonlyArray<{ value: RoutineFilter; label: string }> = [
+  { value: 'all', label: 'همه' },
+  { value: 'pending', label: 'باقی‌مانده' },
+  { value: 'done', label: 'انجام‌شده' },
+];
+
+const { theme } = useTheme();
+const themeStyle = computed(() => appThemeStyle(theme.value));
+
 const authStore = useAuthStore();
 const routineStore = useRoutineStore();
 const systemStore = useSystemStore();
 const templateStore = useTemplateStore();
 
+const routineFilter = ref<RoutineFilter>('all');
 const showCreateForm = ref(false);
 const newTitle = ref('');
 const newDescription = ref('');
@@ -430,6 +486,16 @@ const editDescription = ref('');
 const togglingId = ref<string | null>(null);
 const errorMessage = ref('');
 const templateNotice = ref('');
+
+const filteredRoutines = computed(() => {
+  if (routineFilter.value === 'done') {
+    return routineStore.routines.filter((r) => Boolean(r.checked_in_today));
+  }
+  if (routineFilter.value === 'pending') {
+    return routineStore.routines.filter((r) => !r.checked_in_today);
+  }
+  return routineStore.routines;
+});
 
 const completedTodayCount = computed(
   () => routineStore.routines.filter((r) => r.checked_in_today).length,

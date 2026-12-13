@@ -1524,6 +1524,16 @@ export function createApiRouter(): Router {
       app.reviewed_by = admin.id;
       app.updated_at = now;
 
+      recordLog({
+        level: 'audit',
+        event: 'mentor.application_approved',
+        message: `${displayName(admin)} approved mentor application of ${applicant.email}`,
+        actor_id: admin.id,
+        status_code: 200,
+        method: 'POST',
+        path: req.originalUrl,
+      });
+
       res.json(serializeApplication(app));
     },
   );
@@ -1546,11 +1556,22 @@ export function createApiRouter(): Router {
         );
       }
 
+      const applicant = store.users.get(app.user_id);
       const now = new Date().toISOString();
       app.status = 'rejected';
       app.reviewed_at = now;
       app.reviewed_by = admin.id;
       app.updated_at = now;
+
+      recordLog({
+        level: 'audit',
+        event: 'mentor.application_rejected',
+        message: `${displayName(admin)} rejected mentor application of ${applicant?.email ?? app.user_id}`,
+        actor_id: admin.id,
+        status_code: 200,
+        method: 'POST',
+        path: req.originalUrl,
+      });
 
       res.json(serializeApplication(app));
     },
@@ -1824,13 +1845,7 @@ export function createApiRouter(): Router {
       const admin = req.currentUser!;
       const target = store.users.get(req.params.userId);
       if (!target) throw new AppError(404, 'USER_NOT_FOUND', 'User not found.');
-      if (target.id === admin.id) {
-        throw new AppError(
-          400,
-          'CANNOT_TARGET_SELF',
-          'You cannot apply this action to your own account.',
-        );
-      }
+      guardAdminTarget(admin, target);
       const temporaryPassword = crypto.randomBytes(9).toString('base64url');
       target.password_hash = hashPassword(temporaryPassword);
       revokeUserSessions(target.id);
@@ -1885,6 +1900,12 @@ export function createApiRouter(): Router {
       for (const grant of store.mentorGrants) {
         if (grant.mentor_id === mentor.id && grant.revoked_at === null) {
           grant.revoked_at = now;
+        }
+      }
+      for (const app of store.mentorApplications.values()) {
+        if (app.user_id === mentor.id && app.status === 'approved') {
+          app.status = 'rejected';
+          app.updated_at = now;
         }
       }
       recordLog({

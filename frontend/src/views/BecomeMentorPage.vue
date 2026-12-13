@@ -1,6 +1,6 @@
 <template>
-  <div dir="rtl" class="min-h-screen bg-slate-900 text-slate-100">
-    <header class="border-b border-slate-800 bg-slate-900">
+  <div dir="rtl" class="app-shell min-h-screen bg-slate-900 text-slate-100" :style="themeStyle">
+    <header class="app-header border-b border-slate-800 bg-slate-900">
       <div class="mx-auto flex max-w-3xl items-center py-4 ps-4 pe-16 sm:ps-6 sm:pe-20">
         <p class="text-xl font-extrabold tracking-tight text-white sm:text-2xl">
           درخواست همکاری به عنوان مربی
@@ -146,8 +146,13 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue';
 import BottomNav from '@/components/BottomNav.vue';
+import { appThemeStyle } from '@/shared/appTheme';
+import { useTheme } from '@/shared/theme';
 import { useAuthStore } from '@/stores/auth';
 import { useMentorApplicationStore } from '@/stores/mentorApplication';
+
+const { theme } = useTheme();
+const themeStyle = computed(() => appThemeStyle(theme.value));
 
 const authStore = useAuthStore();
 const mentorApplicationStore = useMentorApplicationStore();

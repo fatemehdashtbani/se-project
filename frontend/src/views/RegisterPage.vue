@@ -142,17 +142,27 @@
           <label for="register-password" class="mb-2 block text-sm text-slate-300">
             رمز عبور
           </label>
-          <input
-            id="register-password"
-            v-model="password"
-            type="password"
-            name="password"
-            autocomplete="new-password"
-            dir="ltr"
-            class="w-full rounded-xl border border-slate-700 bg-slate-800 px-4 py-3 text-left text-slate-100 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/40"
-            :aria-invalid="errors.password ? 'true' : 'false'"
-            :aria-describedby="errors.password ? 'register-password-error' : undefined"
-          />
+          <div class="relative">
+            <input
+              id="register-password"
+              v-model="password"
+              :type="showPassword ? 'text' : 'password'"
+              name="password"
+              autocomplete="new-password"
+              dir="ltr"
+              class="w-full rounded-xl border border-slate-700 bg-slate-800 py-3 ps-4 pe-16 text-left text-slate-100 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/40"
+              :aria-invalid="errors.password ? 'true' : 'false'"
+              :aria-describedby="errors.password ? 'register-password-error' : undefined"
+            />
+            <button
+              type="button"
+              class="absolute inset-y-0 end-2 my-auto h-7 rounded-md px-2 text-xs text-slate-400 transition-colors hover:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
+              :aria-label="showPassword ? 'مخفی کردن رمز عبور' : 'نمایش رمز عبور'"
+              @click="showPassword = !showPassword"
+            >
+              {{ showPassword ? 'مخفی' : 'نمایش' }}
+            </button>
+          </div>
           <p
             v-if="errors.password"
             id="register-password-error"
@@ -167,19 +177,29 @@
           <label for="register-confirm-password" class="mb-2 block text-sm text-slate-300">
             تکرار رمز عبور
           </label>
-          <input
-            id="register-confirm-password"
-            v-model="confirmPassword"
-            type="password"
-            name="confirmPassword"
-            autocomplete="new-password"
-            dir="ltr"
-            class="w-full rounded-xl border border-slate-700 bg-slate-800 px-4 py-3 text-left text-slate-100 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/40"
-            :aria-invalid="errors.confirmation ? 'true' : 'false'"
-            :aria-describedby="
-              errors.confirmation ? 'register-confirm-password-error' : undefined
-            "
-          />
+          <div class="relative">
+            <input
+              id="register-confirm-password"
+              v-model="confirmPassword"
+              :type="showConfirmPassword ? 'text' : 'password'"
+              name="confirmPassword"
+              autocomplete="new-password"
+              dir="ltr"
+              class="w-full rounded-xl border border-slate-700 bg-slate-800 py-3 ps-4 pe-16 text-left text-slate-100 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/40"
+              :aria-invalid="errors.confirmation ? 'true' : 'false'"
+              :aria-describedby="
+                errors.confirmation ? 'register-confirm-password-error' : undefined
+              "
+            />
+            <button
+              type="button"
+              class="absolute inset-y-0 end-2 my-auto h-7 rounded-md px-2 text-xs text-slate-400 transition-colors hover:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
+              :aria-label="showConfirmPassword ? 'مخفی کردن تکرار رمز' : 'نمایش تکرار رمز'"
+              @click="showConfirmPassword = !showConfirmPassword"
+            >
+              {{ showConfirmPassword ? 'مخفی' : 'نمایش' }}
+            </button>
+          </div>
           <p
             v-if="errors.confirmation"
             id="register-confirm-password-error"
@@ -240,6 +260,8 @@ const phoneNumber = ref('');
 const email = ref('');
 const password = ref('');
 const confirmPassword = ref('');
+const showPassword = ref(false);
+const showConfirmPassword = ref(false);
 const errors = reactive({
   firstName: '',
   lastName: '',

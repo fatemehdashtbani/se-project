@@ -1,7 +1,8 @@
 <template>
   <nav
     dir="rtl"
-    class="fixed bottom-0 left-0 w-full z-50 border-t border-slate-700 bg-slate-900"
+    class="app-shell fixed bottom-0 left-0 w-full z-50 border-t border-slate-700 bg-slate-900"
+    :style="themeStyle"
     aria-label="ناوبری اصلی"
   >
     <div class="flex items-center justify-around py-3">
@@ -79,6 +80,7 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue';
 import { useRouter } from 'vue-router';
 import CalendarIcon from '@/components/icons/CalendarIcon.vue';
 import ChecklistIcon from '@/components/icons/ChecklistIcon.vue';
@@ -86,7 +88,12 @@ import HomeIcon from '@/components/icons/HomeIcon.vue';
 import LogoutIcon from '@/components/icons/LogoutIcon.vue';
 import NoteIcon from '@/components/icons/NoteIcon.vue';
 import ProfileIcon from '@/components/icons/ProfileIcon.vue';
+import { appThemeStyle } from '@/shared/appTheme';
+import { useTheme } from '@/shared/theme';
 import { useAuthStore } from '@/stores/auth';
+
+const { theme } = useTheme();
+const themeStyle = computed(() => appThemeStyle(theme.value));
 
 const authStore = useAuthStore();
 const router = useRouter();

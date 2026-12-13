@@ -33,13 +33,13 @@
           </template>
         </el-input>
 
-        <el-select v-model="role" placeholder="نقش" clearable class="w-full sm:w-40">
+        <el-select v-model="role" placeholder="نقش" clearable class="w-full sm:w-40" @change="applyFilters">
           <el-option label="کاربر" value="user" />
           <el-option label="منتور" value="mentor" />
           <el-option label="مدیر" value="admin" />
         </el-select>
 
-        <el-select v-model="status" placeholder="وضعیت" clearable class="w-full sm:w-40">
+        <el-select v-model="status" placeholder="وضعیت" clearable class="w-full sm:w-40" @change="applyFilters">
           <el-option label="فعال" value="active" />
           <el-option label="غیرفعال" value="disabled" />
           <el-option label="مسدود" value="banned" />
@@ -191,6 +191,9 @@
             </el-tag>
           </div>
           <p dir="ltr" class="text-left text-xs admin-muted">{{ detail.user.email }}</p>
+          <p v-if="detail.user.phone_number" class="text-xs admin-muted">
+            شماره تماس: <span dir="ltr" class="font-mono">{{ detail.user.phone_number }}</span>
+          </p>
           <p class="text-xs admin-muted">
             منطقه زمانی: <span dir="ltr" class="font-mono">{{ detail.user.timezone }}</span>
           </p>

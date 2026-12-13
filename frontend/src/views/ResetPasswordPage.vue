@@ -24,17 +24,27 @@
         <label for="new-password" class="mb-2 block text-sm text-slate-300">
           رمز عبور جدید
         </label>
-        <input
-          id="new-password"
-          v-model="password"
-          type="password"
-          name="new-password"
-          autocomplete="new-password"
-          dir="ltr"
-          class="w-full rounded-xl border border-slate-700 bg-slate-800 px-4 py-3 text-left text-slate-100 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/40"
-          :aria-invalid="errors.password ? 'true' : 'false'"
-          :aria-describedby="errors.password ? 'new-password-error' : undefined"
-        />
+        <div class="relative">
+          <input
+            id="new-password"
+            v-model="password"
+            :type="showPassword ? 'text' : 'password'"
+            name="new-password"
+            autocomplete="new-password"
+            dir="ltr"
+            class="w-full rounded-xl border border-slate-700 bg-slate-800 py-3 ps-4 pe-16 text-left text-slate-100 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/40"
+            :aria-invalid="errors.password ? 'true' : 'false'"
+            :aria-describedby="errors.password ? 'new-password-error' : undefined"
+          />
+          <button
+            type="button"
+            class="absolute inset-y-0 end-2 my-auto h-7 rounded-md px-2 text-xs text-slate-400 transition-colors hover:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
+            :aria-label="showPassword ? 'مخفی کردن رمز عبور' : 'نمایش رمز عبور'"
+            @click="showPassword = !showPassword"
+          >
+            {{ showPassword ? 'مخفی' : 'نمایش' }}
+          </button>
+        </div>
         <p
           v-if="errors.password"
           id="new-password-error"
@@ -49,17 +59,27 @@
         <label for="confirm-password" class="mb-2 block text-sm text-slate-300">
           تکرار رمز عبور جدید
         </label>
-        <input
-          id="confirm-password"
-          v-model="confirmation"
-          type="password"
-          name="confirm-password"
-          autocomplete="new-password"
-          dir="ltr"
-          class="w-full rounded-xl border border-slate-700 bg-slate-800 px-4 py-3 text-left text-slate-100 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/40"
-          :aria-invalid="errors.confirmation ? 'true' : 'false'"
-          :aria-describedby="errors.confirmation ? 'confirm-password-error' : undefined"
-        />
+        <div class="relative">
+          <input
+            id="confirm-password"
+            v-model="confirmation"
+            :type="showConfirmation ? 'text' : 'password'"
+            name="confirm-password"
+            autocomplete="new-password"
+            dir="ltr"
+            class="w-full rounded-xl border border-slate-700 bg-slate-800 py-3 ps-4 pe-16 text-left text-slate-100 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/40"
+            :aria-invalid="errors.confirmation ? 'true' : 'false'"
+            :aria-describedby="errors.confirmation ? 'confirm-password-error' : undefined"
+          />
+          <button
+            type="button"
+            class="absolute inset-y-0 end-2 my-auto h-7 rounded-md px-2 text-xs text-slate-400 transition-colors hover:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
+            :aria-label="showConfirmation ? 'مخفی کردن تکرار رمز' : 'نمایش تکرار رمز'"
+            @click="showConfirmation = !showConfirmation"
+          >
+            {{ showConfirmation ? 'مخفی' : 'نمایش' }}
+          </button>
+        </div>
         <p
           v-if="errors.confirmation"
           id="confirm-password-error"
@@ -108,6 +128,8 @@ const token = typeof rawToken === 'string' ? rawToken.trim() : '';
 
 const password = ref('');
 const confirmation = ref('');
+const showPassword = ref(false);
+const showConfirmation = ref(false);
 const errors = reactive({ password: '', confirmation: '' });
 const successMessage = ref('');
 const serverError = ref(token === '' ? MISSING_TOKEN_MESSAGE : '');

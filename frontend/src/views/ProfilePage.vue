@@ -1,5 +1,9 @@
 <template>
-  <div dir="rtl" class="min-h-screen bg-slate-900 px-4 pt-16 pb-24 sm:py-12 sm:pb-24 text-slate-100">
+  <div
+    dir="rtl"
+    class="app-shell min-h-screen bg-slate-900 px-4 pt-16 pb-24 sm:py-12 sm:pb-24 text-slate-100"
+    :style="themeStyle"
+  >
     <div
       class="mx-auto w-full max-w-2xl rounded-2xl border border-slate-800 bg-slate-800/60 p-6 shadow-xl sm:p-8 lg:max-w-3xl"
     >
@@ -143,42 +147,72 @@
             <label for="current-password" class="mb-2 block text-sm font-medium text-slate-300">
               رمز فعلی
             </label>
-            <input
-              id="current-password"
-              v-model="currentPassword"
-              type="password"
-              autocomplete="current-password"
-              dir="ltr"
-              class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2.5 text-left text-slate-100 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/40"
-            />
+            <div class="relative">
+              <input
+                id="current-password"
+                v-model="currentPassword"
+                :type="showCurrentPassword ? 'text' : 'password'"
+                autocomplete="current-password"
+                dir="ltr"
+                class="w-full rounded-xl border border-slate-700 bg-slate-800 py-2.5 ps-3 pe-16 text-left text-slate-100 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/40"
+              />
+              <button
+                type="button"
+                class="absolute inset-y-0 end-2 my-auto h-7 rounded-md px-2 text-xs text-slate-400 transition-colors hover:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
+                :aria-label="showCurrentPassword ? 'مخفی کردن رمز فعلی' : 'نمایش رمز فعلی'"
+                @click="showCurrentPassword = !showCurrentPassword"
+              >
+                {{ showCurrentPassword ? 'مخفی' : 'نمایش' }}
+              </button>
+            </div>
           </div>
 
           <div>
             <label for="new-password" class="mb-2 block text-sm font-medium text-slate-300">
               رمز جدید
             </label>
-            <input
-              id="new-password"
-              v-model="newPassword"
-              type="password"
-              autocomplete="new-password"
-              dir="ltr"
-              class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2.5 text-left text-slate-100 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/40"
-            />
+            <div class="relative">
+              <input
+                id="new-password"
+                v-model="newPassword"
+                :type="showNewPassword ? 'text' : 'password'"
+                autocomplete="new-password"
+                dir="ltr"
+                class="w-full rounded-xl border border-slate-700 bg-slate-800 py-2.5 ps-3 pe-16 text-left text-slate-100 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/40"
+              />
+              <button
+                type="button"
+                class="absolute inset-y-0 end-2 my-auto h-7 rounded-md px-2 text-xs text-slate-400 transition-colors hover:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
+                :aria-label="showNewPassword ? 'مخفی کردن رمز جدید' : 'نمایش رمز جدید'"
+                @click="showNewPassword = !showNewPassword"
+              >
+                {{ showNewPassword ? 'مخفی' : 'نمایش' }}
+              </button>
+            </div>
           </div>
 
           <div class="sm:col-span-2">
             <label for="confirm-new-password" class="mb-2 block text-sm font-medium text-slate-300">
               تکرار رمز جدید
             </label>
-            <input
-              id="confirm-new-password"
-              v-model="confirmNewPassword"
-              type="password"
-              autocomplete="new-password"
-              dir="ltr"
-              class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2.5 text-left text-slate-100 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/40"
-            />
+            <div class="relative">
+              <input
+                id="confirm-new-password"
+                v-model="confirmNewPassword"
+                :type="showConfirmNewPassword ? 'text' : 'password'"
+                autocomplete="new-password"
+                dir="ltr"
+                class="w-full rounded-xl border border-slate-700 bg-slate-800 py-2.5 ps-3 pe-16 text-left text-slate-100 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/40"
+              />
+              <button
+                type="button"
+                class="absolute inset-y-0 end-2 my-auto h-7 rounded-md px-2 text-xs text-slate-400 transition-colors hover:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
+                :aria-label="showConfirmNewPassword ? 'مخفی کردن تکرار رمز' : 'نمایش تکرار رمز'"
+                @click="showConfirmNewPassword = !showConfirmNewPassword"
+              >
+                {{ showConfirmNewPassword ? 'مخفی' : 'نمایش' }}
+              </button>
+            </div>
           </div>
 
           </div>
@@ -234,6 +268,8 @@
 import { computed, onMounted, ref } from 'vue';
 import BottomNav from '@/components/BottomNav.vue';
 import { ApiError } from '@/shared/api/client';
+import { appThemeStyle } from '@/shared/appTheme';
+import { useTheme } from '@/shared/theme';
 import { getPersianError } from '@/shared/utils/errors';
 import { toPersianDigits } from '@/shared/utils/format';
 import { useAuthStore } from '@/stores/auth';
@@ -272,6 +308,9 @@ const TIMEZONES = [
   'Pacific/Auckland',
 ] as const;
 
+const { theme } = useTheme();
+const themeStyle = computed(() => appThemeStyle(theme.value));
+
 const authStore = useAuthStore();
 const systemStore = useSystemStore();
 
@@ -292,6 +331,9 @@ const showPasswordForm = ref(false);
 const currentPassword = ref('');
 const newPassword = ref('');
 const confirmNewPassword = ref('');
+const showCurrentPassword = ref(false);
+const showNewPassword = ref(false);
+const showConfirmNewPassword = ref(false);
 
 const availableTimezones = computed<string[]>(() => {
   const zones: string[] = [...TIMEZONES];

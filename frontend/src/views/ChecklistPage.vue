@@ -1,6 +1,6 @@
 <template>
-  <div dir="rtl" class="min-h-screen bg-slate-900 text-slate-100">
-    <header class="border-b border-slate-800 bg-slate-900">
+  <div dir="rtl" class="app-shell min-h-screen bg-slate-900 text-slate-100" :style="themeStyle">
+    <header class="app-header border-b border-slate-800 bg-slate-900">
       <div class="mx-auto flex max-w-5xl items-center justify-between gap-3 py-4 ps-4 pe-16 sm:ps-6 sm:pe-20 xl:pe-6">
         <BrandLogo size="sm" />
       </div>
@@ -80,8 +80,13 @@
 import { computed, onMounted, ref } from 'vue';
 import BottomNav from '@/components/BottomNav.vue';
 import BrandLogo from '@/components/BrandLogo.vue';
+import { appThemeStyle } from '@/shared/appTheme';
+import { useTheme } from '@/shared/theme';
 import { useChecklistStore, type ChecklistItem } from '@/stores/checklist';
 import { toPersianDigits } from '@/shared/utils/calendar';
+
+const { theme } = useTheme();
+const themeStyle = computed(() => appThemeStyle(theme.value));
 
 const checklistStore = useChecklistStore();
 

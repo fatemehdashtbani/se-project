@@ -1,42 +1,58 @@
 <template>
-  <div dir="rtl" class="min-h-screen bg-slate-900 text-slate-100 lg:grid lg:grid-cols-2">
-    <!-- First child, so RTL places the artwork on the right at desktop width.
-         On mobile the picture is pinned to the top of the viewport at its own
-         aspect ratio, so all of it stays visible and scrolling the form never
-         moves it; the form rises from the bottom as a sheet over its lower edge. -->
-    <div class="pointer-events-none fixed inset-x-0 top-0 lg:relative lg:inset-auto lg:h-auto lg:min-h-screen">
+  <div dir="rtl" class="app-shell relative min-h-screen lg:flex" :style="themeStyle">
+    <!-- First child, so RTL places the 2/3 artwork on the right at desktop width.
+         On mobile the banner is sticky (not relative) at its natural aspect ratio
+         with z-[1] so it sits above the blurred backdrop and below the sheet. -->
+    <div
+      data-test="auth-artwork"
+      class="sticky top-0 z-[1] w-full lg:h-screen lg:w-2/3 lg:overflow-hidden"
+    >
       <img
         src="/login-bg.webp"
         alt=""
-        class="block w-full lg:absolute lg:inset-0 lg:h-full lg:object-cover"
+        class="block h-auto w-full lg:h-full lg:w-full lg:object-cover"
       />
       <div
-        class="absolute inset-0 bg-gradient-to-t from-slate-900 via-slate-900/15 to-transparent lg:from-slate-900/85 lg:via-slate-900/25"
+        class="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-900/90 via-slate-900/20 to-transparent lg:from-slate-900/80 lg:via-slate-900/20"
       />
       <p
-        class="absolute inset-x-0 top-6 p-4 text-center text-sm font-medium text-white/95 [text-shadow:0_2px_10px_rgba(2,6,23,0.85)] lg:bottom-0 lg:top-auto lg:p-10 lg:text-right lg:text-base"
+        class="pointer-events-none absolute inset-x-0 top-5 p-4 text-center text-sm font-medium text-white/95 [text-shadow:0_2px_10px_rgba(2,6,23,0.85)] lg:bottom-0 lg:top-auto lg:p-10 lg:text-right lg:text-base"
       >
         عادت‌های کوچک، تغییرات بزرگ
       </p>
     </div>
 
+    <!-- Fixed blurred duplicate behind the mobile frosted-glass sheet. -->
     <div
-      class="relative z-10 flex min-h-screen items-end justify-center px-4 pb-6 pt-[58vw] lg:items-center lg:py-10"
+      data-test="auth-blur"
+      aria-hidden="true"
+      class="pointer-events-none fixed inset-0 z-0 lg:hidden"
+    >
+      <img
+        src="/login-bg.webp"
+        alt=""
+        class="h-full w-full scale-110 object-cover blur-xl opacity-45"
+      />
+    </div>
+
+    <div
+      data-test="auth-form-column"
+      class="relative z-10 flex w-full flex-col justify-center lg:h-screen lg:w-1/3 lg:overflow-y-auto lg:p-6"
     >
       <div
-        class="w-full max-w-md rounded-3xl border border-slate-700/60 bg-slate-900/95 px-5 pb-8 pt-7 shadow-2xl backdrop-blur sm:px-7 lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none lg:backdrop-blur-none"
+        class="auth-panel relative auth-sheet mx-auto w-full max-w-md px-5 pb-8 pt-7 sm:px-7 lg:my-auto lg:p-8"
       >
-        <header class="mb-8 text-center">
+        <header class="mb-7 text-center">
           <div class="flex justify-center">
             <BrandLogo size="lg" :show-wordmark="false" />
           </div>
-          <p class="mt-3 text-3xl font-extrabold tracking-tight text-white">روتین یار</p>
-          <p class="mt-2 text-sm text-slate-400">همیار روزانه‌ی عادت‌ها و روتین‌ها</p>
+          <p class="app-heading mt-3 text-3xl font-extrabold tracking-tight">روتین یار</p>
+          <p class="app-muted mt-2 text-sm">همیار روزانه‌ی عادت‌ها و روتین‌ها</p>
         </header>
 
         <div v-if="title" class="mb-6 text-center">
-          <h1 class="text-2xl font-bold text-white">{{ title }}</h1>
-          <p v-if="subtitle" class="mt-2 text-sm text-slate-400">{{ subtitle }}</p>
+          <h1 class="app-heading text-2xl font-bold">{{ title }}</h1>
+          <p v-if="subtitle" class="app-muted mt-2 text-sm">{{ subtitle }}</p>
         </div>
 
         <slot />
@@ -46,10 +62,16 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue';
 import BrandLogo from '@/components/BrandLogo.vue';
+import { appThemeStyle } from '@/shared/appTheme';
+import { useTheme } from '@/shared/theme';
 
 defineProps<{
   title?: string;
   subtitle?: string;
 }>();
+
+const { theme } = useTheme();
+const themeStyle = computed(() => appThemeStyle(theme.value));
 </script>

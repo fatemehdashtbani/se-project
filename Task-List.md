@@ -78,7 +78,90 @@ For every new feature:
 | F-039 | Published routine templates on the user dashboard — `GET /api/v1/templates` (published only) and a «قالب‌های آماده» dashboard section | P1 | In Review | F-005, F-023, F-037 | `docs/features/F-039-user-visible-templates/SPEC.md` | `docs/features/F-039-user-visible-templates/PLAN.md` |
 | F-040 | Dark/light theme across the whole admin panel — tokenised surfaces, Element Plus night palette, scoped utility overrides | P2 | In Review | F-032, F-037 | `docs/features/F-040-admin-dark-mode/SPEC.md` | `docs/features/F-040-admin-dark-mode/PLAN.md` |
 | F-041 | Activate a published template from the dashboard — use button, idempotent adoption creating a routine, «قالب‌های استفاده‌شده» list | P1 | In Review | F-005, F-039 | `docs/features/F-041-template-adoption/SPEC.md` | `docs/features/F-041-template-adoption/PLAN.md` |
-| F-042 | Purple panel theme for the auth screens and the user dashboard — shared `--panel-*` tokens that mirror the admin palette, two-thirds login artwork with a blurred copy behind the one-third card | P2 | In Review | F-026, F-040 | `docs/features/F-042-app-purple-theme/SPEC.md` | `docs/features/F-042-app-purple-theme/PLAN.md` |
+| F-042 | Purple panel theme for the auth screens and the user dashboard — shared `--panel-*` tokens that mirror the admin palette, two-thirds login artwork with a blurred copy behind the one-third card | P2 | Done | F-026, F-040 | `docs/features/F-042-app-purple-theme/SPEC.md` | `docs/features/F-042-app-purple-theme/PLAN.md` |
+
+## Engineering Audit & Known Bugs (2026-12-06)
+
+### 1. Fixed in Current Pass (Frontend + Express Preview Server)
+
+- **F-042 incomplete merge (`frontend/src/main.ts`, `frontend/src/components/AuthLayout.vue`)**: `app.css` was not imported in `main.ts` and `AuthLayout.vue` still used the legacy 2-column slate grid, causing 7/7 test failures in `AuthLayout.spec.ts`. Fixed by importing `app.css` and implementing the 2/3 artwork + 1/3 frosted/inset purple `.app-shell` split layout.
+- **Unstyled inner pages**: `DashboardPage`, `ProfilePage`, `CalendarPage`, `ChecklistPage`, `NotesPage`, `BecomeMentorPage`, `ForbiddenPage`, `MentorPage`, `BottomNav`, and `TodayReminders` were missing `.app-shell` and `appThemeStyle(theme)` bindings; all inner views now consume the shared purple day/night palette.
+- **Admin audit & protection gaps in `server/routes.ts`**:
+  - Added `audit` log entries (`mentor.application_approved`, `mentor.application_rejected`) to mentor application review routes.
+  - Applied `guardAdminTarget(admin, target)` on `POST /api/v1/admin/users/:userId/reset-password` so admin accounts are consistently protected.
+  - Updated `POST /api/v1/admin/mentors/:mentorId/remove` to transition prior `approved` application rows to `rejected`, allowing demoted mentors to re-apply cleanly from `/become-a-mentor`.
+
+### 2. Open Critical Backend Bugs (`backend/app/` FastAPI — Needs Repair)
+
+- **[P0] `backend/app/api/routes/auth.py` crashes & stubbed auth**:
+  - `register()` passes positional `data` into `identity.register_user(session, data)` whereas `identity.py` requires keyword-only fields (`*, email, password, username, first_name, last_name, phone_number`) → `500 TypeError`.
+  - `login()` passes positional args into `identity.authenticate_user(session, data.identifier, data.password)` whereas `identity.py` requires keyword-only args (`*, identifier, password`) → `500 TypeError`.
+  - `POST /login` returns a stub JSON message without calling `identity.issue_tokens()` or setting HttpOnly `access_token`, `refresh_token`, and `remember_session` cookies; `POST /logout` does not revoke tokens or clear cookies.
+  - Missing endpoints expected by `frontend/src/stores/auth.ts`: `POST /refresh`, `PUT /me`, `PUT /me/password`, `POST /forgot-password`, `POST /reset-password`.
+  - `PUT /me/timezone` accepts a query parameter `timezone: str` instead of JSON body `{ "timezone": "..." }` and skips IANA validation.
+  - `backend/app/api/dependencies.py` only reads the `access_token` cookie and lacks `Authorization: Bearer` support needed for mobile clients (F-015).
+- **[P0] Missing Check-in & Uniqueness Data Model (`backend/app/`)**:
+  - No `RoutineCheckIn` SQLAlchemy model or Alembic migration enforcing database-level uniqueness `(routine_id, local_date)` in the user's IANA time zone.
+  - `backend/app/api/routes/routines.py` lacks `POST /api/v1/routines/{id}/check-in`, `DELETE /api/v1/routines/{id}/check-in`, `idempotency_key`, `streak`, `total_checkins`, and `checked_in_today`.
+- **[P0] Missing Subscription Plans & Server-Side Limit Enforcement (`backend/app/`)**:
+  - No `SubscriptionPlan` table, `users.plan_code` column, `GET /api/v1/plans`, `GET/PUT /api/v1/admin/plans`, or `POST /api/v1/admin/users/{id}/plan`.
+  - Free-tier limits (`PLAN_LIMIT_REACHED` on routine/template/program adoption, `MENTOR_PLAN_REQUIRED` on selecting a mentor) are enforced in the Express preview server (`server/routes.ts`) but missing in FastAPI.
+- **[P1] Incomplete Mentor & Application FastAPI Routes (`backend/app/api/routes/`)**:
+  - `mentors.py` only implements `GET /api/v1/mentors`; missing `GET/PUT/DELETE /selected`, `GET /me/clients`, `GET /clients/{id}/routines`, and `mentor_programs.py` lacks `POST /{program_id}/adopt`.
+  - `mentor_applications.py` lacks `GET /me` and uses `PUT /{app_id}/status` query params instead of `POST /approve` and `POST /reject`.
+- **[P1] Admin FastAPI Parity Gaps (`backend/app/api/routes/admin.py`)**:
+  - Missing user-facing `GET /api/v1/broadcasts`, `GET /api/v1/admin/users/{id}`, and `POST /api/v1/admin/mentors/unassign`.
+  - `create_broadcast` ignores `payload.audience`; `read_conversation_messages` lacks an audit log entry; `ban_user` / `activate_user` hardcode `routines_count=0`; `get_dashboard` lacks `pro_users`, `today_checkins`, `total_checkins`, `completion_rate`, and `checkins` activity series.
+
+---
+
+## Role-Based Completion Checklist (چک‌لیست تکمیل پروژه به تفکیک نقش)
+
+### نقش ۱: کاربر عادی (User)
+- [ ] **زمان‌بندی تکرارشونده روتین‌ها (F-006 — P0)**: انتخاب الگوی روزانه، روزهای خاص هفته، و روزهای ماه بر پایه منطقه زمانی IANA کاربر + تست عبور از DST.
+- [ ] **ثبت تیک روزانه واقعی در FastAPI با یادداشت و هم‌ارزی (F-007 — P0)**: انتقال مدل `RoutineCheckIn` با قید یکتایی `(routine_id, local_date)`، کلید `idempotency_key` و یادداشت اختیاری روی هر تیک روزانه.
+- [ ] **تحلیل پیشرفت و نمودار زنجیره عادت‌ها (F-008 — P1)**: نمایش نرخ پایبندی هفتگی/ماهانه، تقویم حرارتی (Heatmap) هر روتین و رکورد طولانی‌ترین زنجیره.
+- [ ] **یادآورها و اعلان‌های زمان‌بندی‌شده (F-009 — P1)**: ارسال یادآور ایمیلی و پوش‌نوتیفیکیشن اندروید (FCM) با الگوی Outbox در ساعت محلی کاربر (مدیریت DST gaps/repeats).
+- [ ] **درگاه پرداخت و ارتقای خودکار اشتراک (F-013 — P1)**: اتصال صفحه پروفایل/اشتراک به درگاه پرداخت و وب‌هوک idempotent برای ارتقا از پلن رایگان به پرو.
+- [ ] **جستجو، لغو دسترسی و بازخورد روی روتین‌ها با مربی (F-010, F-011, F-012 — P0/P1)**: تایید/لغو صریح رضایت‌نامه دسترسی مربی با ثبت لاگ ممیزی و قابلیت ثبت کامنت مربی روی هر روتین.
+- [ ] **تکمیل و همگام‌سازی کلاینت اندروید و روتین‌های گروهی (F-015, F-016 — P1/P2)**: احراز هویت Bearer برای اپلیکیشن موبایل و پشتیبانی از روتین‌های تیمی.
+
+### نقش ۲: مربی / مشاور (Mentor)
+- [ ] **ویرایش پروفایل تخصصی مربی (P1)**: فرم تنظیم عنوان تخصصی (`headline`)، بیوگرافی، ظرفیت پذیرش موکل و وضعیت پذیرش موکل جدید در `/mentor`.
+- [ ] **ثبت کامنت و بازخورد اختصاصی روی روتین‌های موکل (F-012 — P1)**: امکان نوشتن یادداشت/بازخورد روی روتین یا تیک روزانه موکل، علاوه بر چت ۱ به ۱.
+- [ ] **داشبورد تحلیلی پیشرفت موکل‌ها (P1)**: نمایش روند هفتگی انجام روتین‌های هر موکل و هشدار موکل‌هایی که چند روز متوالی تیک نزده‌اند.
+- [ ] **کتابخانه برنامه‌های پیشنهادی آماده (P2)**: ذخیره و استفاده مجدد مربی از الگوهای برنامه تمرینی/مطالعه برای ارسال سریع‌تر به چند موکل.
+- [ ] **اعلان پیام و درخواست جدید (P2)**: نمایش نشانگر پیام‌های خوانده‌نشده برای مربی و موکل.
+
+### نقش ۳: مدیر سامانه (Platform Administrator)
+- [ ] **هم‌ترازی کامل APIهای ادمین در FastAPI (P0)**: پیاده‌سازی `GET /admin/users/{id}`، `POST /admin/mentors/unassign`، مدیریت پلن‌ها، لاگ ممیزی مشاهده گفتگوها، و فیلدهای آمار چک‌ین/پرو داشبورد در `backend/app/`.
+- [ ] **مدیریت ارتقای اشتراک و گزارش مالی/استفاده (F-013, F-014 — P1)**: فیلتر کاربران بر اساس پلن و تاریخچه تغییر پلن‌ها با خروجی کامل (فراتر از صفحه جاری).
+- [ ] **مدیریت چرخه عمر درخواست‌های مربی (F-036, F-037 — P1)**: نمایش مدارک پیوست به‌صورت امن و امکان ثبت دلیل رد درخواست برای نمایش به کاربر در `/become-a-mentor`.
+- [ ] **سیاست‌های حریم خصوصی، خروجی و حذف حساب (F-017 — P0)**: ابزار مدیر برای صادرات داده‌های شخصی کاربر، پاک‌سازی/ناشناس‌سازی ایمن و نگهداری قابل ممیزی لاگ‌ها.
+
+### زیرساخت، امنیت و تضمین کیفیت (Cross-Cutting & Hardening)
+- [ ] **تعمیر کامل `backend/app/api/routes/auth.py` و جریان JWT/Cookie/Reset (P0)**: اتصال به `identity.py`، کوکی‌های HttpOnly/SameSite و بازیابی رمز.
+- [ ] **اجرای مهاجرت‌ها و تست‌های یکپارچه روی PostgreSQL (F-017 — P0)**: اطمینان از صحت همزمانی، قفل‌ها و محاسبات تاریخ محلی فراتر از SQLite/In-memory.
+- [ ] **محدودسازی نرخ درخواست (Rate Limiting) و حفاظت CSRF (P0)**: روی `/login`، `/forgot-password`، `/reset-password` و `/check-in`.
+- [ ] **پوشش تست کامل صفحات بدون تست (P1)**: افزودن تست واحد برای `CalendarPage`, `ChecklistPage`, `NotesPage`, `MentorSection`, `MentorPage`, `TodayReminders` و به‌روزرسانی Playwright E2E.
+- [ ] **ارتقای وابستگی‌های فرانت‌اند (F-018 — P2)**: ارتقای ESLint 9 و Vitest 2 برای رفع هشدارهای امنیتی `npm audit`.
+
+---
+
+## UI/UX Review — Improvements Applied & Remaining Backlog
+
+### بهبودهای انجام‌شده در این مرحله
+- **یکپارچگی بصری تم بنفش در کل اپلیکیشن (F-042)**: اعمال `.app-shell` و `--panel-*` روی صفحات احراز هویت، داشبورد، پروفایل، تقویم، چک‌لیست، یادداشت‌ها، درخواست مربی، میز کار مربی، ناوبری پایین و بنر یادآورها.
+- **بهبود تجربه فرم‌های رمز عبور**: افزودن دکمه «نمایش / مخفی» برای رمز عبور در صفحات ورود، ثبت‌نام، بازیابی رمز و تغییر رمز پروفایل + راهنمای ورود مدیران در صفحه ورود.
+- **داشبورد کاربردی‌تر**: نمایش همیشگی وضعیت اشتراک/سهمیه روتین (حتی پیش از ساخت اولین روتین)، افزودن فیلتر «همه / باقی‌مانده / انجام‌شده» برای روتین‌ها و افزودن آیکون به کارت‌های «ابزارهای من».
+- **تجربه مربی و موکل**: افزودن جستجوی مربی، توضیح شفاف درباره رضایت‌نامه قابل لغو، حباب‌های خواناتر گفتگو و اعتبارسنجی پیام خالی در `MentorSection`؛ انتخاب خودکار اولین موکل و پیام خطای روشن برای عنوان/پیام خالی در `MentorPage`.
+- **بهبود پنل ادمین (`AdminUsers`)**: اعمال فوری فیلتر نقش و وضعیت هنگام انتخاب و نمایش شماره تماس کاربر در کشوی جزئیات.
+
+### پیشنهادهای UI/UX باقی‌مانده برای فاز بعدی
+- [ ] **تمایز مسیر «خانه» و «روتین‌ها» در `BottomNav`**: در حال حاضر هر دو به `/dashboard` می‌روند؛ یکی را به بخش `#routines` یا تب اختصاصی روتین‌ها متصل کنید تا هر تب رفتار متمایز داشته باشد.
+- [ ] **نمودار و تقویم تداوم عادت‌ها در داشبورد**: افزودن نمای ۷ روز گذشته کنار هر روتین برای حس پیشرفت سریع‌تر کاربر.
+- [ ] **حالت بارگذاری اسکلت (Skeleton) و تاییدیه حذف**: افزودن Skeleton هنگام لود روتین‌ها و تاییدیه حذف برای روتین‌ها و یادداشت‌ها جهت جلوگیری از حذف تصادفی.
+- [ ] **دلیل رد درخواست مربی و پیام‌های خوانده‌نشده**: نمایش دلیل رد در `/become-a-mentor` و شمارنده پیام جدید در داشبورد و `/mentor`.
 
 ## Current sprint
 
@@ -129,3 +212,4 @@ No sprint has been committed yet. Select work only from tasks whose status is `R
 | 2026-11-29 | Login artwork updated: the supplied portrait illustration replaces the old background on every auth screen. On laptops the picture is now fitted whole inside its column (`object-contain`), with a blurred copy of the same picture behind it filling the leftover side bands, so no part of the artwork is cut off top or bottom at `lg` widths; the mobile fixed-top picture and bottom-sheet form are unchanged. |
 | 2026-11-29 | Login laptop layout: the artwork column is now sized to the picture's own 3:4 ratio at full viewport height (`lg:w-[min(50vw,75vh)]`, form takes the rest), so the picture fills its column edge to edge with nothing cropped, and the blurred duplicate copy behind it was removed. Mobile layout unchanged. |
 | 2026-12-02 | F-042 built: `/login` (and the other auth screens) is split two thirds artwork on the right / one third login card on the left; the artwork fills the page height, its edge continues behind the card as a blurred, scaled copy so the picture runs under the panel, and on phones the picture is pinned to the viewport with the card over its lower part. `/dashboard` was repainted in the admin panel's purple palette. `shared/appTheme.ts` holds the `--panel-*` tokens, pinned by test to the admin palette, and both shells bind them so the shared theme switch repaints them. |
+| 2026-12-06 | Engineering audit & UI/UX polish pass: completed `F-042` (`main.ts` CSS import, `AuthLayout.vue` 2/3-1/3 purple shell, `.app-shell` on all authenticated/error views and `BottomNav`/`TodayReminders`), added password visibility toggles, dashboard routine filters, always-visible quota card, tool icons, mentor search/consent note/validation, admin filter auto-apply, and fixed Express audit-log/guardAdminTarget/re-apply bugs in `server/routes.ts`; documented full FastAPI `backend/app/` bug audit, per-role completion checklist, and UI/UX backlog in `Task-List.md`. |

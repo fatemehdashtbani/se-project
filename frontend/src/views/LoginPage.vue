@@ -56,17 +56,27 @@
 
       <div>
         <label for="password" class="mb-1.5 block text-sm text-slate-300">رمز عبور</label>
-        <input
-          id="password"
-          v-model="password"
-          type="password"
-          name="password"
-          autocomplete="current-password"
-          dir="ltr"
-          class="w-full rounded-xl border border-slate-700 bg-slate-800 px-4 py-2.5 text-left text-slate-100 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/40"
-          :aria-invalid="errors.password ? 'true' : 'false'"
-          :aria-describedby="errors.password ? 'password-error' : undefined"
-        />
+        <div class="relative">
+          <input
+            id="password"
+            v-model="password"
+            :type="showPassword ? 'text' : 'password'"
+            name="password"
+            autocomplete="current-password"
+            dir="ltr"
+            class="w-full rounded-xl border border-slate-700 bg-slate-800 py-2.5 ps-4 pe-16 text-left text-slate-100 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/40"
+            :aria-invalid="errors.password ? 'true' : 'false'"
+            :aria-describedby="errors.password ? 'password-error' : undefined"
+          />
+          <button
+            type="button"
+            class="absolute inset-y-0 end-2 my-auto h-7 rounded-md px-2 text-xs text-slate-400 transition-colors hover:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
+            :aria-label="showPassword ? 'مخفی کردن رمز عبور' : 'نمایش رمز عبور'"
+            @click="showPassword = !showPassword"
+          >
+            {{ showPassword ? 'مخفی' : 'نمایش' }}
+          </button>
+        </div>
         <p
           v-if="errors.password"
           id="password-error"
@@ -97,6 +107,9 @@
             {{ option.label }}
           </button>
         </div>
+        <p class="mt-1.5 text-[11px] text-slate-400">
+          مدیران سامانه با انتخاب «کاربر» وارد پنل مدیریت می‌شوند.
+        </p>
       </fieldset>
 
       <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
@@ -222,6 +235,7 @@ const mode = ref<LoginMode>(rememberedLogin?.mode ?? 'email');
 const role = ref<LoginRole>('user');
 const identifier = ref(rememberedLogin?.identifier ?? '');
 const password = ref('');
+const showPassword = ref(false);
 const rememberMe = ref(rememberedLogin !== null);
 const errors = reactive({ identifier: '', password: '' });
 const serverError = ref('');

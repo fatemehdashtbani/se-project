@@ -19,24 +19,41 @@
       <p v-if="mentorStore.mentors.length === 0" class="mt-5 text-sm text-slate-400">
         هنوز مربی‌ای ثبت نشده است.
       </p>
-      <ul v-else class="mt-5 grid gap-4 sm:grid-cols-2">
-        <li
-          v-for="mentor in mentorStore.mentors"
-          :key="mentor.id"
-          class="rounded-xl border border-slate-700 bg-slate-900/70 p-4"
-        >
-          <h3 class="font-semibold text-white">{{ mentor.name }}</h3>
-          <p v-if="mentor.headline" class="mt-1 text-sm text-blue-300">{{ mentor.headline }}</p>
-          <p v-if="mentor.bio" class="mt-2 text-sm text-slate-400">{{ mentor.bio }}</p>
-          <button
-            type="button"
-            class="mt-3 rounded-lg bg-blue-600 px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-400/70"
-            @click="handleSelect(mentor.id)"
+      <template v-else>
+        <p class="mt-3 text-xs text-slate-400">
+          با انتخاب مربی، دسترسی مشاهده روتین‌ها و پیشرفت شما به‌صورت قابل لغو برای او فعال می‌شود.
+        </p>
+        <div class="mt-3">
+          <input
+            v-model="mentorQuery"
+            type="search"
+            aria-label="جستجوی مربی"
+            placeholder="جستجوی مربی بر اساس نام یا تخصص..."
+            class="w-full rounded-lg border border-slate-700 bg-slate-900/70 px-3 py-2 text-sm text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-violet-500/60"
+          />
+        </div>
+        <p v-if="filteredMentors.length === 0" class="mt-4 text-sm text-slate-400">
+          مربی‌ای با این مشخصات پیدا نشد.
+        </p>
+        <ul v-else class="mt-4 grid gap-4 sm:grid-cols-2">
+          <li
+            v-for="mentor in filteredMentors"
+            :key="mentor.id"
+            class="rounded-xl border border-slate-700 bg-slate-900/70 p-4"
           >
-            انتخاب مربی
-          </button>
-        </li>
-      </ul>
+            <h3 class="font-semibold text-white">{{ mentor.name }}</h3>
+            <p v-if="mentor.headline" class="mt-1 text-sm text-blue-300">{{ mentor.headline }}</p>
+            <p v-if="mentor.bio" class="mt-2 text-sm text-slate-400">{{ mentor.bio }}</p>
+            <button
+              type="button"
+              class="mt-3 rounded-lg bg-blue-600 px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-400/70"
+              @click="handleSelect(mentor.id)"
+            >
+              انتخاب مربی
+            </button>
+          </li>
+        </ul>
+      </template>
     </div>
 
     <!-- Selected mentor -->
@@ -68,11 +85,16 @@
         <p v-if="mentorStore.messages.length === 0" class="text-sm text-slate-400">
           هنوز پیامی رد و بدل نشده است.
         </p>
-        <ul v-else class="space-y-2">
+        <ul v-else class="max-h-72 space-y-2 overflow-y-auto pr-1">
           <li
             v-for="message in mentorStore.messages"
             :key="message.id"
-            class="rounded-lg border border-slate-800 bg-slate-950/60 px-3 py-2 text-sm"
+            class="rounded-lg border px-3 py-2 text-sm"
+            :class="
+              message.sender_id === authStore.user?.id
+                ? 'border-violet-500/40 bg-violet-500/10'
+                : 'border-slate-800 bg-slate-950/60'
+            "
           >
             <p class="text-slate-200">{{ message.body }}</p>
             <p class="mt-1 text-xs text-slate-500">
@@ -138,7 +160,7 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { ApiError } from '@/shared/api/client';
 import { getPersianError } from '@/shared/utils/errors';
 import { useAuthStore } from '@/stores/auth';
@@ -149,8 +171,17 @@ const authStore = useAuthStore();
 const mentorStore = useMentorStore();
 const routineStore = useRoutineStore();
 
+const mentorQuery = ref('');
 const draft = ref('');
 const errorMessage = ref('');
+
+const filteredMentors = computed(() => {
+  const q = mentorQuery.value.trim().toLowerCase();
+  if (!q) return mentorStore.mentors;
+  return mentorStore.mentors.filter((m) =>
+    [m.name, m.headline, m.bio].filter(Boolean).join(' ').toLowerCase().includes(q),
+  );
+});
 
 function formatTime(value: string): string {
   try {
@@ -213,6 +244,7 @@ async function handleChangeMentor(): Promise<void> {
 async function handleSend(): Promise<void> {
   const body = draft.value.trim();
   if (!body) {
+    errorMessage.value = 'متن پیام نمی‌تواند خالی باشد.';
     return;
   }
   const mentorId = mentorStore.selectedMentor?.id;

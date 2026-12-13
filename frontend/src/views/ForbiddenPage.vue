@@ -1,5 +1,5 @@
 <template>
-  <div dir="rtl" class="flex min-h-screen flex-col items-center justify-center gap-5 bg-slate-900 px-4 text-center text-slate-100">
+  <div dir="rtl" class="app-shell flex min-h-screen flex-col items-center justify-center gap-5 bg-slate-900 px-4 text-center text-slate-100" :style="themeStyle">
     <p class="flex items-center justify-center gap-2 text-6xl font-extrabold text-blue-300">
       ۴
       <svg
@@ -32,8 +32,13 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useRoute } from 'vue-router';
+import { appThemeStyle } from '@/shared/appTheme';
+import { useTheme } from '@/shared/theme';
 import { panelPath, roleLabels } from '@/shared/utils/paths';
 import { useAuthStore, type UserRole } from '@/stores/auth';
+
+const { theme } = useTheme();
+const themeStyle = computed(() => appThemeStyle(theme.value));
 
 const route = useRoute();
 const authStore = useAuthStore();

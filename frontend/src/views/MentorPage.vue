@@ -1,6 +1,6 @@
 <template>
-  <div dir="rtl" class="min-h-screen bg-slate-900 text-slate-100">
-    <header class="border-b border-slate-800 bg-slate-900">
+  <div dir="rtl" class="app-shell min-h-screen bg-slate-900 text-slate-100" :style="themeStyle">
+    <header class="app-header border-b border-slate-800 bg-slate-900">
       <div class="mx-auto flex max-w-5xl items-center justify-between gap-3 py-4 ps-4 pe-16 sm:ps-6 sm:pe-20 xl:pe-6">
         <BrandLogo size="sm" class="shrink-0" />
         <span class="min-w-0 truncate text-sm font-semibold text-slate-300">میز کار مربی</span>
@@ -211,9 +211,14 @@
 import { computed, onMounted, ref } from 'vue';
 import BottomNav from '@/components/BottomNav.vue';
 import BrandLogo from '@/components/BrandLogo.vue';
+import { appThemeStyle } from '@/shared/appTheme';
+import { useTheme } from '@/shared/theme';
 import { toPersianDigits } from '@/shared/utils/format';
 import { useAuthStore } from '@/stores/auth';
 import { useMentorStore, type ProgramCategory } from '@/stores/mentor';
+
+const { theme } = useTheme();
+const themeStyle = computed(() => appThemeStyle(theme.value));
 
 const authStore = useAuthStore();
 const mentorStore = useMentorStore();
@@ -243,6 +248,9 @@ async function loadClients(): Promise<void> {
   errorMessage.value = '';
   try {
     await mentorStore.fetchClients();
+    if (!selectedClientId.value && mentorStore.clients.length > 0) {
+      await selectClient(mentorStore.clients[0].id);
+    }
   } catch {
     errorMessage.value = 'بارگذاری موکل‌ها ناموفق بود.';
   }
@@ -265,7 +273,11 @@ async function selectClient(clientId: string): Promise<void> {
 
 async function handleReply(): Promise<void> {
   const body = replyDraft.value.trim();
-  if (!body || !selectedClientId.value) {
+  if (!selectedClientId.value) {
+    return;
+  }
+  if (!body) {
+    errorMessage.value = 'متن پیام نمی‌تواند خالی باشد.';
     return;
   }
   errorMessage.value = '';
@@ -279,7 +291,11 @@ async function handleReply(): Promise<void> {
 
 async function handleSendProgram(): Promise<void> {
   const title = programTitle.value.trim();
-  if (!title || !selectedClientId.value) {
+  if (!selectedClientId.value) {
+    return;
+  }
+  if (!title) {
+    errorMessage.value = 'عنوان برنامه الزامی است.';
     return;
   }
   errorMessage.value = '';

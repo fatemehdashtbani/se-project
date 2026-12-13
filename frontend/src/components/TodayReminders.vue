@@ -2,10 +2,11 @@
   <div
     v-if="visible"
     dir="rtl"
-    class="fixed inset-x-0 bottom-20 z-40 mx-auto max-w-xl px-3"
+    class="app-shell fixed inset-x-0 bottom-20 z-40 mx-auto max-w-xl px-3"
+    :style="themeStyle"
     aria-live="polite"
   >
-    <div class="rounded-xl border border-blue-500/40 bg-slate-800 p-4 shadow-lg">
+    <div class="rounded-xl border border-violet-500/45 bg-slate-800 p-4 shadow-lg">
       <div class="flex items-start justify-between gap-3">
         <div class="min-w-0 flex-1">
           <p class="text-sm font-bold text-white">رویدادهای امروز</p>
@@ -48,6 +49,8 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { appThemeStyle } from '@/shared/appTheme';
+import { useTheme } from '@/shared/theme';
 import { useAuthStore } from '@/stores/auth';
 import { useCalendarStore, type CalendarEvent } from '@/stores/calendar';
 import { formatEventTime, todayKey } from '@/shared/utils/calendar';
@@ -56,6 +59,9 @@ import { formatEventTime, todayKey } from '@/shared/utils/calendar';
 const DISMISSED_KEY = 'routine-kade-today-reminders-dismissed';
 /** Remembers which set of events was already announced in a browser notification. */
 const ANNOUNCED_KEY = 'routine-kade-today-announced';
+
+const { theme } = useTheme();
+const themeStyle = computed(() => appThemeStyle(theme.value));
 
 const authStore = useAuthStore();
 const calendarStore = useCalendarStore();
